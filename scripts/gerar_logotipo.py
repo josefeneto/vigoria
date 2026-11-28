@@ -24,6 +24,7 @@ from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parents[1]
 MARCA = RAIZ / "assets" / "marca"
 STATIC = RAIZ / "static"
+PDF = RAIZ / "src" / "vigoria" / "exportacao" / "recursos"
 LETRA = STATIC / "fontes" / "fraunces-latin-700-normal.woff2"
 PALAVRA = "Vigoria"
 DESTAQUE = 5  # as letras a partir daqui («ia») têm a cor do ponto
@@ -141,6 +142,9 @@ def copiar_publicos() -> None:
     for nome in ("vigoria_icone.svg", "vigoria_logo.svg"):
         shutil.copyfile(MARCA / nome, STATIC / nome)
         print(f"  static/{nome}")
+    # O PDF lê o logotipo do pacote (importlib.resources), não de assets/.
+    shutil.copyfile(MARCA / "vigoria_logo.svg", PDF / "vigoria_logo.svg")
+    print("  src/vigoria/exportacao/recursos/vigoria_logo.svg")
 
 
 if __name__ == "__main__":
