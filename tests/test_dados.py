@@ -76,6 +76,17 @@ def _com_plano(s: Session, identidade: Identidade) -> tuple[int, r.PlanoDaConta]
     return uid, r.guardar_plano(s, uid, qid, res.plano, res.estrategia, res.modelo)
 
 
+def test_aceitou_privacidade_so_nesta_versao_e_so_o_proprio(
+    fabrica: sessionmaker[Session],
+) -> None:
+    with fabrica.begin() as s:
+        a, _ = _com_plano(s, A)  # aceitou a versão «v1»
+        b = _conta(s, B)
+        assert r.aceitou_privacidade(s, a, "v1")
+        assert not r.aceitou_privacidade(s, a, "v2")  # texto novo: tem de a abrir
+        assert not r.aceitou_privacidade(s, b, "v1")  # B nunca aceitou
+
+
 # ---------------------------------------------------------------- Entrada
 
 

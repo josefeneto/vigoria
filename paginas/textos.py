@@ -251,7 +251,9 @@ BOAS_VINDAS = (
 )
 ROTULOS_CONSENTIMENTO = {
     # Os termos de utilização ainda não existem: a caixa refere só a política (16/11/2026).
-    "aceita_termos": "Li e aceito a [política de privacidade](/privacidade).",
+    # Sem ligação no texto (28/11/2026): só o quadrado se marca; a política abre-se no
+    # botão POLITICA_ABRIR, numa janela por cima do questionário.
+    "aceita_termos": "Li e aceito a política de privacidade.",
     "consentimento_saude": (
         "Autorizo o tratamento dos meus dados de saúde para gerar e acompanhar o meu plano."
     ),
@@ -268,6 +270,10 @@ CONSENTIMENTO_SAUDE_PRODUCAO = (
     "plano, sem o meu nome nem o meu email, e não as usam para treinar os seus modelos."
 )
 AJUDA_TEXTO_LIVRE = "Não escreva o seu nome nem contactos."
+POLITICA_ABRIR = "Abrir a política de privacidade"
+POLITICA_TITULO = "Política de privacidade"
+POLITICA_FECHAR = "Fechar"
+POLITICA_PRIMEIRO = "Abra a política de privacidade para poder marcar esta caixa."
 
 # ---------------------------------------------------------------- Passo 1
 

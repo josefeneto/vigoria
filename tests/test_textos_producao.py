@@ -44,7 +44,8 @@ def test_rascunho_so_com_campos_por_preencher() -> None:
 
 def test_caixa_de_aceitacao_liga_a_privacidade() -> None:
     rotulo = t.ROTULOS_CONSENTIMENTO["aceita_termos"]
-    assert rotulo == "Li e aceito a [política de privacidade](/privacidade)."
+    # Sem ligação no texto (28/11/2026): a política abre-se numa janela, no passo 0.
+    assert rotulo == "Li e aceito a política de privacidade."
     assert "termos" not in rotulo  # os termos de utilização ainda não existem
     assert t.ACEITA_AO_CRIAR_CONTA[1] == "política de privacidade"
 

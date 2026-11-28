@@ -184,7 +184,8 @@ def test_consentimento_com_a_privacidade_so_nos_termos_e_no_rodape(com_sessao: N
     at = AppTest.from_file(APP, default_timeout=30).run()
     at.switch_page("paginas/questionario.py").run()
     assert "Privacidade" in _rodape(at)[0]
-    assert any("(/privacidade)" in c.label for c in at.checkbox)
+    # A política abre-se numa janela, no botão por baixo da caixa (28/11/2026).
+    assert t.POLITICA_ABRIR in [b.label for b in at.button]
     assert "Ler a política de privacidade" not in [p.proto.label for p in at.get("page_link")]
 
 

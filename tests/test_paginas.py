@@ -59,12 +59,32 @@ def test_passo_0_nao_avanca_sem_consentimento() -> None:
     _botao(at, "Seguinte").click().run()
     assert at.session_state["passo"] == "0"
     assert at.error  # mensagem geral e uma por caixa
+    _botao(at, "Abrir a política de privacidade").click().run()
     for caixa in at.checkbox:
         caixa.check()
     at.run()
     _botao(at, "Seguinte").click().run()
     assert at.session_state["passo"] == "1"
     assert not at.exception
+
+
+def test_aceitar_a_privacidade_so_depois_de_a_abrir() -> None:
+    """Só o quadrado se marca; o da política, só depois de a abrir (28/11/2026)."""
+    from paginas import textos as t
+
+    at = _app()
+    termos = at.checkbox(key=chave("aceita_termos"))
+    assert termos.disabled
+    assert t.POLITICA_PRIMEIRO in [c.value for c in at.caption]
+    # O texto fica fora da caixa (rótulo escondido), e sem ligação.
+    assert termos.proto.label_visibility.value == termos.proto.label_visibility.COLLAPSED
+    assert t.ROTULOS_CONSENTIMENTO["aceita_termos"] in [m.value for m in at.markdown]
+    _botao(at, t.POLITICA_ABRIR).click().run()
+    assert not at.exception
+    assert not at.checkbox(key=chave("aceita_termos")).disabled
+    assert t.POLITICA_PRIMEIRO not in [c.value for c in at.caption]
+    at.run()  # continua disponível nas execuções seguintes
+    assert not at.checkbox(key=chave("aceita_termos")).disabled
 
 
 def test_primeiro_ecra_tem_anterior_que_volta_ao_inicio() -> None:

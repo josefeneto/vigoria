@@ -14,6 +14,7 @@ import streamlit as st
 from paginas import componentes, comum, sessao
 from paginas import textos as t
 from paginas.estilos import ICONES_PASSOS
+from paginas.textos_privacidade import privacidade
 from vigoria.config import obter_configuracao
 from vigoria.conteudo.carregar import carregar_avisos
 from vigoria.dados import repositorios
@@ -52,6 +53,10 @@ registo = logging.getLogger(__name__)
 PERSONA_TESTE = Path(__file__).resolve().parents[1] / "exemplos" / "persona_teste.json"
 A_GERAR = "a_gerar"
 ERRO_GERACAO = "erro_geracao"
+# A pessoa já abriu a política nesta sessão, ou já a aceitou nesta versão (sem «q.»: não
+# é uma resposta e não se apaga ao recomeçar).
+POLITICA_VISTA = "politica_vista"
+ABRIR_POLITICA = "abrir_politica"  # chave do botão
 W = comum.widget
 ESPIRITUOSAS_DL = [x / 2 for x in range(11)]  # 0 a 5 dl, de 0,5 em 0,5
 
@@ -196,12 +201,51 @@ def rotulos_consentimento(ambiente: str) -> dict[str, str]:
 # ---------------------------------------------------------------- Passos
 
 
+@st.dialog(t.POLITICA_TITULO, width="large")
+def _politica() -> None:
+    """A política por cima do questionário: na app instalada, abrir a página fazia perder
+    o caminho de volta (28/11/2026)."""
+    st.markdown(privacidade())
+    if st.button(t.POLITICA_FECHAR, type="primary", width="stretch", key="fechar_politica"):
+        st.rerun()
+
+
+def _politica_vista() -> bool:
+    # Sem sessão (só ao importar o módulo nos testes), não há conta para consultar.
+    if not st.session_state.get(POLITICA_VISTA) and sessao.UTILIZADOR in st.session_state:
+        with sessao.fabrica().begin() as s:
+            st.session_state[POLITICA_VISTA] = repositorios.aceitou_privacidade(
+                s, sessao.utilizador_id(), t.VERSAO_CONSENTIMENTO
+            )
+    # O botão já conta nesta execução: a caixa fica logo disponível.
+    if st.session_state.get(ABRIR_POLITICA):
+        st.session_state[POLITICA_VISTA] = True
+    return bool(st.session_state.get(POLITICA_VISTA))
+
+
+def _consentimento(campo: str, rotulo: str, *, bloqueada: bool = False) -> None:
+    """Só o quadrado se marca (28/11/2026): o texto ao lado não, para não marcar sem
+    querer."""
+    with st.container(
+        key=f"consentimento_{campo}", horizontal=True, gap="small", vertical_alignment="top"
+    ):
+        st.checkbox(rotulo, label_visibility="collapsed", disabled=bloqueada, **W(campo))
+        st.markdown(rotulo)
+
+
 def passo_0() -> None:
     st.write(t.BOAS_VINDAS)
+    vista = _politica_vista()
     for campo, rotulo in rotulos_consentimento(obter_configuracao().ambiente).items():
-        st.checkbox(rotulo, width="stretch", **W(campo))
+        _consentimento(campo, rotulo, bloqueada=campo == "aceita_termos" and not vista)
+        if campo == "aceita_termos":
+            if st.button(
+                t.POLITICA_ABRIR, type="tertiary", icon=":material/policy:", key=ABRIR_POLITICA
+            ):
+                _politica()
+            if not vista:
+                st.caption(t.POLITICA_PRIMEIRO)
         comum.erro(campo)
-    # A política de privacidade: na caixa dos termos e no rodapé (sem ligação repetida aqui).
 
 
 def passo_1() -> None:

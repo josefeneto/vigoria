@@ -245,6 +245,10 @@ def test_plano_fica_guardado_e_volta_numa_nova_sessao(bd: str) -> None:
     assert outra.session_state[chave("idade")] == q.idade
     for campo in ("aceita_termos", "consentimento_saude", "confirma_maior_idade"):
         assert outra.session_state[chave(campo)] is False
+    # Já aceitou a política nesta versão: não tem de a abrir outra vez (28/11/2026).
+    outra.session_state["passo"] = "0"
+    outra.switch_page(QUESTIONARIO).run()
+    assert not outra.checkbox(key=chave("aceita_termos")).disabled
 
 
 # ---------------------------------------------------------------- A minha conta

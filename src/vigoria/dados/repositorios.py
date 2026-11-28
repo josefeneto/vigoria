@@ -179,6 +179,17 @@ def guardar_consentimentos(s: Session, utilizador_id: int, versao_texto: str) ->
     s.flush()
 
 
+def aceitou_privacidade(s: Session, utilizador_id: int, versao_texto: str) -> bool:
+    """Se já aceitou a política nesta versão do texto: num questionário novo, não tem de
+    a abrir outra vez (28/11/2026)."""
+    pedido = select(Consentimento.id).where(
+        Consentimento.utilizador_id == utilizador_id,
+        Consentimento.tipo == "termos",
+        Consentimento.versao_texto == versao_texto,
+    )
+    return s.scalar(pedido.limit(1)) is not None
+
+
 def guardar_questionario(s: Session, utilizador_id: int, q: Questionario) -> int:
     linha = QuestionarioGuardado(utilizador_id=utilizador_id, respostas=q.model_dump(mode="json"))
     s.add(linha)
