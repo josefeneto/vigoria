@@ -1,9 +1,9 @@
 """Converte as fotografias originais (JPG) em webp para a app, com o Pillow.
 
 Os originais ficam em assets/img/originais/ (fora do Git) com o nome do destino:
-inicio_topo.jpg, plano_topo.jpg e questionario_fim.jpg. As faixas horizontais são
-recortadas ao centro para a proporção certa; a fotografia vertical do fim do questionário
-não é recortada, só reduzida para caber no tamanho indicado. Cada uma é gravada em
+questionario_fim.jpg (as do topo do início e do plano foram retiradas a 28/11/2026). Uma
+faixa horizontal é recortada ao centro para a proporção certa; a fotografia vertical do fim
+do questionário não é recortada, só reduzida para caber no tamanho indicado. Cada uma é gravada em
 assets/img/<nome>.webp com até 200 KB (a qualidade desce até caber).
 
     python scripts/converter_fotos.py
@@ -20,8 +20,6 @@ DESTINO = RAIZ / "assets" / "img"
 MAXIMO_BYTES = 200 * 1024
 # nome: (largura, altura, recortar). Sem recorte, a imagem fica dentro da caixa, na sua proporção.
 TAMANHOS = {
-    "inicio_topo": (1600, 1067, True),
-    "plano_topo": (1600, 600, True),
     "questionario_fim": (800, 1200, False),  # vertical (2:3)
 }
 EXTENSOES = (".jpg", ".jpeg", ".JPG", ".JPEG", ".png", ".webp")
