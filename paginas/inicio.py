@@ -46,7 +46,8 @@ with st.container(key="faixa_topo"):
                 f'<p class="v-topo-duracao v-aceita-privacidade">{antes}'
                 f'<a href="/privacidade" target="_self">{ligacao}</a>{depois}</p>'
             )
-        st.html(f'<p class="v-topo-duracao">{escape(t.INICIO_DURACAO)}</p>')
+        else:  # a duração só depois de entrar (28/11/2026)
+            st.html(f'<p class="v-topo-duracao">{escape(t.INICIO_DURACAO)}</p>')
         if comum.RESULTADO in st.session_state:
             st.page_link(
                 comum.PAGINA_PLANO,

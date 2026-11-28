@@ -237,3 +237,21 @@ def test_menu_conta_fecha_ao_mudar_de_pagina(com_sessao: None) -> None:
     assert at.session_state[ajuda] is False
     at.run()  # outro clique na Ajuda: continua fechado
     assert at.session_state[ajuda] is False
+
+
+def _html(at: AppTest) -> str:
+    return "\n".join(h.proto.body for h in at.get("html"))
+
+
+def test_duracao_do_questionario_so_com_sessao(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, sem_sessao: None
+) -> None:
+    """A frase «demora cerca de 10 minutos…» só aparece depois de entrar (28/11/2026)."""
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert t.INICIO_DURACAO not in _html(at)
+    monkeypatch.setenv("VIGORIA_UTILIZADOR_LOCAL", "1")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'vigoria.db'}")
+    obter_configuracao.cache_clear()
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.exception
+    assert t.INICIO_DURACAO in _html(at)

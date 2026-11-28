@@ -214,8 +214,10 @@ ALT_FOTO_PLANO = "Pessoa a fazer um alongamento de pernas no chão de uma sala d
 ALT_FOTO_FIM = (
     "Pessoa ao ar livre, à sombra de uma árvore, a beber água com um tapete debaixo do braço."
 )
+# Só com sessão iniciada (28/11/2026): sem ela, aparece a nota da privacidade.
 INICIO_DURACAO = (
-    f"Responder ao questionário demora cerca de {MINUTOS_QUESTIONARIO} minutos, sem compromisso."
+    f"Responder ao questionário demora cerca de {MINUTOS_QUESTIONARIO} minutos "
+    "e tem logo o seu plano pronto a usar."
 )
 INICIO_AVISO = "A Vigoria orienta; não substitui o seu médico."
 INICIO_SESSAO = (
@@ -411,9 +413,10 @@ LIMITACOES = {
 }
 GRAVIDADE_PERGUNTA = "{limitacao}: qual é o impacto no seu dia a dia?"
 GRAVIDADE = {"ligeira": "Ligeira", "importante": "Importante"}
+# Duas linhas (markdown: dois espaços antes da mudança de linha), nomes a negrito.
 GRAVIDADE_AJUDA = (
-    "Ligeira — incomoda, mas não o impede de fazer o dia a dia. "
-    "Importante — impede ou limita atividades do dia a dia."
+    "**Ligeira** — incomoda, mas não o impede de fazer o dia a dia.  \n"
+    "**Importante** — impede ou limita atividades do dia a dia."
 )
 GRAVIDEZ_TITULO = "Questionário terminado"
 GRAVIDEZ_NADA_GUARDADO = "Não guardámos nenhuma das respostas que deu."
