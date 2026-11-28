@@ -2,6 +2,7 @@
 
 - assets/marca/vigoria_logo.svg e vigoria_logo_claro.svg: símbolo (sem alterações) + a palavra
   «Vigoria» em Fraunces 700 convertida em contornos (não depende da letra estar instalada).
+  O «ia» tem a cor do ponto do símbolo (28/11/2026), para se ler «Vigor + ia».
 - static/icones/icone-{32,180,192,512}.png a partir de assets/marca/vigoria_icone.svg (Chrome).
 - static/vigoria_logo.svg e static/vigoria_icone.svg: cópias com endereço público.
 
@@ -25,8 +26,10 @@ MARCA = RAIZ / "assets" / "marca"
 STATIC = RAIZ / "static"
 LETRA = STATIC / "fontes" / "fraunces-latin-700-normal.woff2"
 PALAVRA = "Vigoria"
-CORES = {"vigoria_logo": ("vigoria_simbolo.svg", "#123F45"),
-         "vigoria_logo_claro": ("vigoria_simbolo_claro.svg", "#F7F3EC")}  # fmt: skip
+DESTAQUE = 5  # as letras a partir daqui («ia») têm a cor do ponto
+# nome: (símbolo, cor de «Vigor», cor de «ia» = a do ponto no símbolo)
+CORES = {"vigoria_logo": ("vigoria_simbolo.svg", "#123F45", "#C2693E"),
+         "vigoria_logo_claro": ("vigoria_simbolo_claro.svg", "#F7F3EC", "#E9A97F")}  # fmt: skip
 TAMANHOS_PNG = (32, 180, 192, 512)
 
 EM = 100  # unidades do SVG por em
@@ -59,27 +62,30 @@ def _kerning(fonte: TTFont, esquerda: str, direita: str) -> int:
     return 0
 
 
-def _palavra() -> tuple[str, float, float, float, float, float]:
-    """Caminho SVG da palavra com a linha de base em y = 0 (y para baixo), os limites x/y
-    e a altura das maiúsculas."""
+def _palavra() -> tuple[str, str, float, float, float, float, float]:
+    """Caminhos SVG de «Vigor» e de «ia» com a linha de base em y = 0 (y para baixo), os
+    limites x/y da palavra e a altura das maiúsculas."""
     fonte = TTFont(LETRA)
     glifos = fonte.getGlyphSet()
     mapa = fonte.getBestCmap()
     escala = EM / fonte["head"].unitsPerEm
     nomes = [mapa[ord(c)] for c in PALAVRA]
-    caneta = SVGPathPen(glifos, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+    canetas = [
+        SVGPathPen(glifos, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip(".")) for _ in "ab"
+    ]
     limites = BoundsPen(glifos)
     x = 0.0
     for i, nome in enumerate(nomes):
         transformacao = (escala, 0, 0, -escala, x * escala, 0)
-        glifos[nome].draw(TransformPen(caneta, transformacao))
+        glifos[nome].draw(TransformPen(canetas[i >= DESTAQUE], transformacao))
         glifos[nome].draw(TransformPen(limites, transformacao))
         x += glifos[nome].width
         if i + 1 < len(nomes):
             x += _kerning(fonte, nome, nomes[i + 1])
     xmin, ymin, xmax, ymax = limites.bounds
     maiusculas = fonte["OS/2"].sCapHeight * escala
-    return caneta.getCommands(), xmin, xmax, ymin, ymax, maiusculas
+    principal, destaque = (c.getCommands() for c in canetas)
+    return principal, destaque, xmin, xmax, ymin, ymax, maiusculas
 
 
 def _simbolo(ficheiro: str) -> str:
@@ -89,7 +95,7 @@ def _simbolo(ficheiro: str) -> str:
 
 
 def gerar_logotipos() -> None:
-    caminho, xmin, xmax, ymin, ymax, maiusculas = _palavra()
+    caminho, caminho_ia, xmin, xmax, ymin, ymax, maiusculas = _palavra()
     # O «V» do símbolo alinha como uma letra: vértice na linha de base, pontas à altura das
     # maiúsculas; o círculo fica por cima, como o pingo do «i».
     escala = maiusculas / (V_FUNDO - V_TOPO)
@@ -98,7 +104,7 @@ def gerar_logotipos() -> None:
     y_simbolo = base - V_FUNDO * escala
     x_palavra = SIMBOLO_LARGURA * escala + ESPACO - xmin
     largura = x_palavra + xmax
-    for nome, (ficheiro, cor) in CORES.items():
+    for nome, (ficheiro, cor, cor_ia) in CORES.items():
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura:.1f} {altura:.1f}" '
             f'width="{largura:.0f}" height="{altura:.0f}" role="img" aria-label="Vigoria">\n'
@@ -106,7 +112,9 @@ def gerar_logotipos() -> None:
             f'scale({escala:.4f})">\n'
             f"    {_simbolo(ficheiro)}\n  </g>\n"
             f'  <path transform="translate({x_palavra:.2f} {base:.2f})" fill="{cor}" '
-            f'd="{caminho}"/>\n</svg>\n'
+            f'd="{caminho}"/>\n'
+            f'  <path transform="translate({x_palavra:.2f} {base:.2f})" fill="{cor_ia}" '
+            f'd="{caminho_ia}"/>\n</svg>\n'
         )
         (MARCA / f"{nome}.svg").write_text(svg, encoding="utf-8", newline="\n")
         print(f"  assets/marca/{nome}.svg ({largura:.0f}×{altura:.0f}, 1 em = {EM})")

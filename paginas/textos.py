@@ -18,6 +18,7 @@ from vigoria.regras.elegibilidade import Modo
 # ---------------------------------------------------------------- Geral
 
 MARCA = "Vigoria"
+ASSINATURA = "Força · Equilíbrio · Vitalidade"  # por baixo do logotipo no topo (28/11/2026)
 CONTACTO = "geral@vigoria.pt"  # rodapé e mensagens sem menu (convite, base de dados)
 # Espaço não separável antes do travessão: «— para…» nunca começa uma linha.
 PROMESSA = (

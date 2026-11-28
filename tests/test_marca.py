@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -86,3 +87,16 @@ def test_manifesto_com_os_icones() -> None:
     for i in manifesto["icons"]:
         ficheiro = RAIZ / "pwa" / i["src"].lstrip("/")  # servido pelo Caddy (Fase 10)
         assert ficheiro.is_file(), i["src"]
+
+
+@pytest.mark.parametrize(("nome", "simbolo"), [
+    ("vigoria_logo.svg", "vigoria_simbolo.svg"),
+    ("vigoria_logo_claro.svg", "vigoria_simbolo_claro.svg"),
+])  # fmt: skip
+def test_ia_com_a_cor_do_ponto(nome: str, simbolo: str) -> None:
+    """«Vigor» e «ia» em dois contornos; o «ia» com a cor do ponto do símbolo (28/11/2026)."""
+    ponto = re.search(r'<circle[^>]*fill="(#[0-9A-F]{6})"', (MARCA / simbolo).read_text("utf-8"))
+    assert ponto is not None
+    svg = (MARCA / nome).read_text(encoding="utf-8")
+    cores = re.findall(r'<path transform="translate[^"]*" fill="(#[0-9A-F]{6})"', svg)
+    assert cores == [LOGOTIPOS[nome], ponto.group(1)]

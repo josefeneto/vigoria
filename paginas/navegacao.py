@@ -53,7 +53,7 @@ def menu_conta(url_path: str) -> str:
 def desenhar(atual: StreamlitPage, paginas: Mapping[str, StreamlitPage] | None) -> None:
     """Topo com o logotipo e a navegação. `paginas` None: sem sessão (só «Entrar»)."""
     with st.container(key="topo", horizontal=True, vertical_alignment="center", gap="small"):
-        st.html(componentes.logotipo(t.MARCA), width="content")
+        st.html(componentes.marca(t.MARCA, t.ASSINATURA), width="content")
         if paginas is None:
             if st.button(t.ENTRAR_CURTO, icon=":material/login:", key="topo_entrar"):
                 comum.pedir_login()

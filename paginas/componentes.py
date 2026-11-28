@@ -115,6 +115,14 @@ def logotipo(alt: str, *, claro: bool = False, grande: bool = False) -> str:
     return f'<img class="{classe}" src="data:image/svg+xml;base64,{dados}" alt="{escape(alt)}">'
 
 
+def marca(alt: str, assinatura: str) -> str:
+    """Logotipo do topo com a assinatura por baixo, em letra pequena."""
+    return (
+        f'<div class="v-marca">{logotipo(alt)}'
+        f'<p class="v-assinatura">{escape(assinatura)}</p></div>'
+    )
+
+
 def _icone(nome: str, cor: str = "principal", destaque: str = "terracota") -> str:
     return f'<span class="v-icone">{icone(nome, cor, destaque)}</span>'
 

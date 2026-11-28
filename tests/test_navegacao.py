@@ -255,3 +255,8 @@ def test_duracao_do_questionario_so_com_sessao(
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
     assert t.INICIO_DURACAO in _html(at)
+
+
+def test_assinatura_por_baixo_do_logotipo(sem_sessao: None) -> None:
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert f'<p class="v-assinatura">{t.ASSINATURA}</p>' in _html(at)
