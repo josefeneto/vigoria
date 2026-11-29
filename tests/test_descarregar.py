@@ -283,6 +283,41 @@ def test_em_producao_o_botao_e_a_ligacao_para_a_app_instalada(app: pytest.Monkey
     assert any(b.label == t.CONTA_EXPORTAR for b in at.get("download_button"))
 
 
+def _larguras(no: object, prefixo: str) -> dict[str, bool]:
+    """{chave: usa a largura do conteúdo} dos contentores cuja chave começa por `prefixo`."""
+    encontrados: dict[str, bool] = {}
+    for filho in getattr(no, "children", {}).values():
+        proto = getattr(filho, "proto", None)
+        bloco_id = getattr(proto, "id", "")
+        if isinstance(bloco_id, str) and prefixo in bloco_id:
+            chave = bloco_id[bloco_id.index(prefixo) :]
+            encontrados[chave] = proto.width_config.use_content  # type: ignore[union-attr]
+        encontrados |= _larguras(filho, prefixo)
+    return encontrados
+
+
+def test_em_producao_o_pdf_ocupa_so_o_seu_espaco_na_linha(app: pytest.MonkeyPatch) -> None:
+    """29/11/2026 (iPhone): com a largura toda, o PDF ia para a direita, partido em duas linhas."""
+    at = _conta_page(True, app)
+    from paginas import sessao
+
+    uid = at.session_state[sessao.UTILIZADOR][1]
+    motor = criar_motor(obter_configuracao().database_url)
+    with fabrica_sessoes(motor).begin() as s:
+        qid = r.guardar_questionario(s, uid, _questionario())
+        res = _resultado()
+        plano = r.guardar_plano(s, uid, qid, res.plano, res.estrategia, res.modelo)
+    motor.dispose()
+    at.run()
+    assert not at.exception
+    assert _larguras(at._tree, "descarga_") == {
+        f"descarga_navegador_pdf_{plano.id}": True,
+        f"descarga_app_pdf_{plano.id}": True,
+        "descarga_navegador_dados": False,  # o dos dados, sozinho na linha, fica largo
+        "descarga_app_dados": False,
+    }
+
+
 def test_css_troca_o_botao_pela_ligacao_so_na_app_instalada() -> None:
     css = (RAIZ / "paginas" / "estilos.css").read_text("utf-8")
     fora_da_app = "@media not all and (display-mode: standalone) {\n"

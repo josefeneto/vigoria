@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from functools import partial
-from typing import Any, NoReturn
+from typing import Any, Literal, NoReturn
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -195,6 +195,7 @@ def descarga(
     rotulo: str,
     icone: str,
     plano_id: int = 0,
+    largura: Literal["stretch", "content"] = "stretch",
 ) -> None:
     """O botão de descarregar e, em produção, a alternativa para a app instalada.
 
@@ -203,18 +204,22 @@ def descarga(
     aparece uma ligação para /descarregar (web/descarregar.py), uma página com a barra
     «Voltar à Vigoria» e o menu de partilha do telemóvel. Só em produção: em local, o Caddy
     não existe.
+
+    `largura` "content" quando o botão fica numa linha com outros (PDF em «A minha conta» e
+    no topo do plano): com "stretch", os dois contentores ocupavam o resto da linha e o
+    botão ia para a direita, com o texto partido em duas linhas (29/11/2026, iPhone).
     """
     configuracao = config.obter_configuracao()
     segredo = configuracao.vigoria_segredo_lembretes
     if configuracao.ambiente != "producao" or segredo is None:
         botao()
         return
-    with st.container(key=f"descarga_navegador_{chave}"):
+    with st.container(key=f"descarga_navegador_{chave}", width=largura):
         botao()
     token = ligacao.gerar(
         tipo, sessao.utilizador_id(), sessao.sub(), segredo, datetime.now(UTC), plano_id
     )
-    with st.container(key=f"descarga_app_{chave}"):
+    with st.container(key=f"descarga_app_{chave}", width=largura):
         st.link_button(rotulo, ligacao.url(token), icon=icone)
 
 
@@ -274,4 +279,5 @@ def botao_pdf(
         t.DESCARREGAR_PDF,
         ":material/picture_as_pdf:",
         plano_id,
+        largura="content",
     )
