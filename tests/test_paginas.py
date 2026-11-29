@@ -69,16 +69,17 @@ def test_passo_0_nao_avanca_sem_consentimento() -> None:
 
 
 def test_aceitar_a_privacidade_so_depois_de_a_abrir() -> None:
-    """Só o quadrado se marca; o da política, só depois de a abrir (28/11/2026)."""
+    """A caixa inteira marca-se (29/11/2026); a da política, só depois de a abrir (28/11)."""
     from paginas import textos as t
 
     at = _app()
     termos = at.checkbox(key=chave("aceita_termos"))
     assert termos.disabled
     assert t.POLITICA_PRIMEIRO in [c.value for c in at.caption]
-    # O texto fica fora da caixa (rótulo escondido), e sem ligação.
-    assert termos.proto.label_visibility.value == termos.proto.label_visibility.COLLAPSED
-    assert t.ROTULOS_CONSENTIMENTO["aceita_termos"] in [m.value for m in at.markdown]
+    # O texto é o rótulo da própria caixa (toda clicável), e sem ligação.
+    assert termos.label == t.ROTULOS_CONSENTIMENTO["aceita_termos"]
+    assert termos.proto.label_visibility.value == termos.proto.label_visibility.VISIBLE
+    assert "](" not in termos.label
     _botao(at, t.POLITICA_ABRIR).click().run()
     assert not at.exception
     assert not at.checkbox(key=chave("aceita_termos")).disabled

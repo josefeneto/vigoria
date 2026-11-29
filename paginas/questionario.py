@@ -224,13 +224,10 @@ def _politica_vista() -> bool:
 
 
 def _consentimento(campo: str, rotulo: str, *, bloqueada: bool = False) -> None:
-    """Só o quadrado se marca (28/11/2026): o texto ao lado não, para não marcar sem
-    querer."""
-    with st.container(
-        key=f"consentimento_{campo}", horizontal=True, gap="small", vertical_alignment="top"
-    ):
-        st.checkbox(rotulo, label_visibility="collapsed", disabled=bloqueada, **W(campo))
-        st.markdown(rotulo)
+    """A caixa inteira marca-se (29/11/2026, mais fácil no telemóvel). A ligação para a
+    política está fora da caixa (o botão por baixo), por isso já não se marca sem querer.
+    """
+    st.checkbox(rotulo, disabled=bloqueada, width="stretch", **W(campo))
 
 
 def passo_0() -> None:

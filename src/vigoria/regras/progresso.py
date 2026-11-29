@@ -142,6 +142,19 @@ def ultimo_dia_do_periodo(inicio: date, semanas: tuple[int, int]) -> date:
     return inicio + timedelta(days=7 * semanas[1] - 1)
 
 
+def registo_por_fazer(
+    inicio: date, hoje: date, frequencia: FrequenciaRegisto, semanas_com_registo: Iterable[int]
+) -> tuple[int, int] | None:
+    """R18: o período atual, se hoje já é o último dia dele (o prazo, L1) e ainda não tem
+    registo; senão None. Antes do prazo, o formulário está disponível, mas sem destaque.
+    """
+    semana = semana_do_plano(inicio, hoje)
+    semanas = periodo(semana, frequencia_efetiva(frequencia, semana))
+    if hoje < ultimo_dia_do_periodo(inicio, semanas) or tem_registo(semanas, semanas_com_registo):
+        return None
+    return semanas
+
+
 def periodos_terminados(
     inicio: date, hoje: date, frequencia: FrequenciaRegisto
 ) -> Iterator[tuple[int, int]]:

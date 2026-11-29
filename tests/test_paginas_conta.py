@@ -401,6 +401,9 @@ def test_progresso_regista_edita_e_apaga(bd: str) -> None:
     at = _com_plano_e_progresso()
     assert any("Está na semana 1 de 16" in m.value for m in at.markdown)
     assert any("Próximo marco: semana 4" in m.value for m in at.markdown)
+    # R18 (29/11/2026): plano acabado de criar, sem cartão «por fazer»; o formulário está lá.
+    assert not any("por fazer" in h.proto.body for h in at.get("html"))
+    assert at.number_input
 
     _guardar_registo(at, peso=93.5, energia=7)
     motor = criar_motor(bd)
@@ -449,6 +452,19 @@ def test_plano_anterior_so_para_consulta(bd: str) -> None:
     at.switch_page(PROGRESSO).run()
     assert t.PROGRESSO_PLANO_ANTERIOR not in [i.value for i in at.info]
     assert at.number_input
+
+
+def test_cartao_por_fazer_so_no_ultimo_dia_da_semana(
+    bd: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R18 (29/11/2026): o destaque «por fazer» só a partir do prazo do período."""
+    at = _com_plano_e_progresso()
+    assert not any("por fazer" in h.proto.body for h in at.get("html"))
+    criado = comum.hoje()
+    monkeypatch.setattr(comum, "hoje", lambda: criado + timedelta(days=6))
+    at.switch_page(PROGRESSO).run()
+    assert not at.exception
+    assert any("Registo da semana 1 por fazer" in h.proto.body for h in at.get("html"))
 
 
 def test_progresso_registo_vazio_nao_guarda(bd: str) -> None:

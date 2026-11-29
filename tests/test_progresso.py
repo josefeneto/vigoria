@@ -27,6 +27,7 @@ from vigoria.regras.progresso import (
     periodo_em_falta,
     periodo_ocupado,
     proximo_marco,
+    registo_por_fazer,
     ritmo_medio_kg_semana,
     semana_do_plano,
     subida_manutencao,
@@ -491,3 +492,37 @@ def test_registo_observacoes() -> None:
 def test_registo_nao_aceita_campos_desconhecidos() -> None:
     with pytest.raises(ValidationError):
         ValoresRegisto(peso_kg=80, nome="alguém")
+
+
+# ---------------------------------------------------------------- R18 (29/11/2026)
+
+
+def _dia_do_plano(n: int) -> date:
+    """Dia n do plano: 0 é o da criação (semana 1 = dias 0 a 6)."""
+    return INICIO + timedelta(days=n)
+
+
+@pytest.mark.parametrize(
+    ("dia", "frequencia", "registadas", "esperado"),
+    [
+        (0, SEMANAL, [], None),  # plano acabado de criar: nada por fazer
+        (5, SEMANAL, [], None),  # véspera do prazo
+        (6, SEMANAL, [], (1, 1)),  # último dia da semana 1: o prazo
+        (6, SEMANAL, [1], None),  # já registou
+        (7, SEMANAL, [], None),  # semana 2 acabada de começar (a 1 fica para o R5)
+        (13, SEMANAL, [1], (2, 2)),
+        (6, QUATRO, [], None),  # a cada 4 semanas: a semana 1 não é o fim do bloco
+        (26, QUATRO, [], None),  # véspera do fim do bloco 1–4
+        (27, QUATRO, [], (1, 4)),  # último dia da semana 4
+        (27, QUATRO, [2], None),  # um registo em qualquer semana do bloco conta
+        (16 * 7 + 27, SEMANAL, [], (17, 20)),  # manutenção: sempre a cada 4 semanas (R4)
+        (16 * 7 + 6, SEMANAL, [], None),
+    ],
+)
+def test_registo_por_fazer_so_a_partir_do_prazo(
+    dia: int,
+    frequencia: FrequenciaRegisto,
+    registadas: list[int],
+    esperado: tuple[int, int] | None,
+) -> None:
+    assert registo_por_fazer(INICIO, _dia_do_plano(dia), frequencia, registadas) == esperado

@@ -314,6 +314,7 @@ Aplicação em `regras/progresso.py`; texto exato das mensagens em `paginas/text
 | R15 | Convite para um plano novo | No topo do Resumo, na semana 16 ou depois, sem obrigar. O botão «Manutenção» não tem destaque pela semana. |
 | R16 | Acompanhamento desligado | Sem formulário, alertas nem períodos em falta; registos e gráficos ficam visíveis. |
 | R17 | Observações | Até 300 caracteres; nunca interpretadas pelo motor nem enviadas à LLM; fora dos logs. |
+| R18 | Destaque «registo por fazer» | Com acompanhamento ligado, só a partir do último dia do período atual (o prazo, L1), se ainda não tem registo: semanal, o último dia da semana; a cada 4 semanas (e na manutenção), o último dia do bloco. Antes disso, o formulário está disponível, sem destaque. |
 
 **A CONFIRMAR (revisão profissional):** os limiares de 50 %, 1 kg (R8), 0,4 kg/semana (R9), 2 kg e 3 cm (R11), e as semanas mínimas de R8 e R9, não vêm dos volumes. As margens de 1 kg e 0,4 kg/semana absorvem oscilações normais de ±0,8 kg à volta da linha (testado): com a persona de teste, o R9 só surge acima de cerca de 0,78 kg/semana.
 
@@ -365,3 +366,4 @@ Não há decisões de domínio pendentes.
 - 18/11/2026 — Fase 10F: Tai Chi opcional (§5.2, T1 a T7), com o mesmo código da dança onde é comum; no PDF, dança e Tai Chi juntos numa secção compacta. O prompt fica como está.
 - 29/11/2026 — Ginásio ou piscina (§5.3, G1 a G5), pedido por utilizadores amigos: minutos aeróbios do ginásio dispensam a caminhada diária a partir de 150 por semana; sem força em casa nos dias de musculação; nota de descanso sem dia livre; aviso «sedentário» com 3 dias ou mais. Prompt v8.
 - 29/11/2026 — Um só plano ativo por conta (pedido do José): o plano atual é sempre o mais recente; só ele aceita registos novos, retificações e apagamentos de registos, e só ele tem lembretes (L4). Os anteriores ficam em histórico, só para consulta. Se o atual for apagado, o anterior volta a ser o atual.
+- 29/11/2026 — R18 (pedido do José): o destaque «registo por fazer» deixa de aparecer logo no dia em que o plano é criado; só a partir do último dia do período escolhido (semanal ou a cada 4 semanas).

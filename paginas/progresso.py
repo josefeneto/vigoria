@@ -30,6 +30,7 @@ from vigoria.regras.progresso import (
     periodo,
     periodo_ocupado,
     proximo_marco,
+    registo_por_fazer,
     semana_do_plano,
 )
 from vigoria.regras.textos import numero
@@ -549,12 +550,14 @@ st.caption(t.CONTA_PLANO_DE.format(data=t.data_hora(resultado.criado_em)))
 _topo(resultado, semana)
 semanas_registadas = [r.semana for r in registos]
 ocupado = periodo_ocupado(semana, preferencias.frequencia, semanas_registadas)
+por_fazer = registo_por_fazer(contexto.inicio, hoje, preferencias.frequencia, semanas_registadas)
 if not atual:  # plano anterior: só consulta
     st.info(t.PROGRESSO_PLANO_ANTERIOR, icon=":material/history:")
     st.page_link(comum.PAGINA_CONTA, label=t.PAGINAS["conta"], icon=":material/person:")
-elif preferencias.ativo and not ocupado:
-    # Maqueta Progresso: o registo em falta logo no topo, com ligação ao formulário.
-    primeira, ultima = periodo(semana, frequencia_efetiva(preferencias.frequencia, semana))
+elif preferencias.ativo and por_fazer:
+    # Maqueta Progresso: o registo por fazer no topo, só a partir do último dia do período
+    # (R18, 29/11/2026); antes disso, o formulário está mais abaixo, sem destaque.
+    primeira, ultima = por_fazer
     st.html(
         componentes.registo_por_fazer(
             t.POR_FAZER_TITULO.format(periodo=t.periodo_de(primeira, ultima)),
