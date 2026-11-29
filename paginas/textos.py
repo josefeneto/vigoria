@@ -598,6 +598,12 @@ LIMITE_DIARIO = (
     "Pode pedir outro a partir da meia-noite (hora de Portugal continental); as suas "
     "respostas continuam aqui."
 )
+# 29/11/2026: VIGORIA_PLANOS_POR_MES (mês de calendário de Lisboa), além do diário.
+LIMITE_MENSAL = (
+    "Este mês já chegou ao máximo de planos por mês ({n}), por isso não pode gerar um plano "
+    "novo. Pode pedir outro a partir do dia 1 do próximo mês (hora de Portugal continental); "
+    "as suas respostas continuam aqui."
+)
 NAO_PODE_GERAR = "Não é possível preparar um plano com estas respostas."
 
 RESUMO_SECOES = {

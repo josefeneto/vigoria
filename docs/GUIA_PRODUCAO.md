@@ -186,6 +186,7 @@ Os emails de verificação e de recuperação da palavra-passe saem de `geral@vi
 | `VIGORIA_ACESSO` | `convidados` (só entram os emails da linha seguinte; passo 9) |
 | `VIGORIA_EMAILS_PERMITIDOS` | os emails do beta, separados por vírgulas |
 | `VIGORIA_PLANOS_POR_DIA` | `3` (opcional: é o valor por omissão; `0` = sem limite) |
+| `VIGORIA_PLANOS_POR_MES` | `10` (opcional: é o valor por omissão; mês de calendário; `0` = sem limite) |
 | `VIGORIA_ADMINS` | o teu `sub` do Auth0 (passo 9.2); vazio: ninguém vê a Gestão |
 | `BREVO_API_KEY` | secreto, igual ao do serviço `lembretes` (passo 7): serve o botão «Enviar-me um lembrete de teste» da Gestão |
 | `EMAIL_REMETENTE` | `geral@vigoria.pt` |
@@ -327,7 +328,7 @@ Só quando **tudo** isto estiver fechado:
 - **Termos de utilização:** quando existirem, voltar a juntá-los à caixa do passo 0 e subir `VERSAO_CONSENTIMENTO`.
 - **Tetos de gasto:** 5 $/mês e alertas aos 50/75/90 % no Gemini (passo 2.1) e, se tiveres passado ao Developer, também na Groq (passo 2.2).
 - **Zero Data Retention** ativo na Groq.
-- **Limite diário de planos** (`VIGORIA_PLANOS_POR_DIA`) adequado ao gasto que aceitas.
+- **Limites de planos** por dia e por mês (`VIGORIA_PLANOS_POR_DIA`, `VIGORIA_PLANOS_POR_MES`) adequados ao gasto que aceitas.
 - **Testes manuais** (passo 10) sem falhas por resolver.
 - **Auth0:** confirma o número de utilizadores ativos por mês que o plano gratuito permite.
 

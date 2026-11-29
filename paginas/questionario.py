@@ -44,7 +44,7 @@ from vigoria.llm.escolha import criar_provedor
 from vigoria.modelos.questionario import Questionario
 from vigoria.motor.estrategia import gerar_estrategia
 from vigoria.motor.fila import vez_na_fila
-from vigoria.motor.limite_diario import inicio_do_dia, pode_gerar
+from vigoria.motor.limite_diario import inicio_do_dia, inicio_do_mes, pode_gerar
 from vigoria.motor.pipeline import ResultadoPipeline, gerar_plano_verificado
 from vigoria.regras import textos as avisos_motor
 from vigoria.regras.textos import numero
@@ -492,20 +492,29 @@ def _decisoes(q: Questionario) -> bool:
     return d.pode_gerar_plano
 
 
-def _limite_atingido() -> bool:
-    """Já chegou ao limite de planos de hoje? Se a base de dados falhar, não bloqueia."""
-    limite = obter_configuracao().vigoria_planos_por_dia
-    if limite == 0 or sessao.e_admin():
-        return False
+def _limite_atingido() -> str | None:
+    """A mensagem do limite atingido (primeiro o do mês, depois o do dia), ou None.
+
+    Se a base de dados falhar, não bloqueia.
+    """
+    config = obter_configuracao()
+    por_mes, por_dia = config.vigoria_planos_por_mes, config.vigoria_planos_por_dia
+    if (por_mes == 0 and por_dia == 0) or sessao.e_admin():
+        return None
+    agora = datetime.now(UTC)
     try:
         with sessao.fabrica().begin() as s:
-            feitas = repositorios.geracoes_desde(
-                s, sessao.utilizador_id(), inicio_do_dia(datetime.now(UTC))
-            )
+            uid = sessao.utilizador_id()
+            no_mes = repositorios.geracoes_desde(s, uid, inicio_do_mes(agora))
+            hoje = repositorios.geracoes_desde(s, uid, inicio_do_dia(agora))
     except Exception as e:  # sem o conteúdo: só o tipo do erro
-        registo.warning("limite diário não verificado: %s", type(e).__name__)
-        return False
-    return not pode_gerar(feitas, limite)
+        registo.warning("limite de planos não verificado: %s", type(e).__name__)
+        return None
+    if not pode_gerar(no_mes, por_mes):
+        return t.LIMITE_MENSAL.format(n=por_mes)
+    if not pode_gerar(hoje, por_dia):
+        return t.LIMITE_DIARIO.format(n=por_dia)
+    return None
 
 
 def _registar_pedido() -> None:
@@ -586,9 +595,9 @@ def passo_7() -> None:
         st.error(t.ERROS_GERACAO[erro_geracao], title=t.ERRO_GERACAO_TITULO)
     _revisao(q)
     pode = _decisoes(q)  # desenha as decisões: chamar uma só vez
-    if pode and _limite_atingido():
-        limite = obter_configuracao().vigoria_planos_por_dia
-        st.warning(t.LIMITE_DIARIO.format(n=limite), icon=":material/event_busy:")
+    limite = _limite_atingido() if pode else None
+    if limite:
+        st.warning(limite, icon=":material/event_busy:")
     elif pode:
         st.button(
             t.GERAR,

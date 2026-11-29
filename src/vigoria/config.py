@@ -58,6 +58,8 @@ class Configuracao(BaseSettings):
     vigoria_gemini_pago: bool = False
     # Planos que cada pessoa pode pedir por dia (dia de Lisboa); 0 = sem limite (Fase 10D).
     vigoria_planos_por_dia: Annotated[int, Field(ge=0)] = 3
+    # E por mês de calendário de Lisboa, além do limite por dia; 0 = sem limite (29/11/2026).
+    vigoria_planos_por_mes: Annotated[int, Field(ge=0)] = 10
     gemini_api_key: SecretStr | None = None
     gemini_model: str = ""
     groq_api_key: SecretStr | None = None

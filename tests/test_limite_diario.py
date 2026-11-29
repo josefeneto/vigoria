@@ -1,4 +1,5 @@
-"""Limite de planos por utilizador e por dia (Fase 10D): regra, base de dados e página."""
+"""Limites de planos por utilizador, por dia (Fase 10D) e por mês (29/11/2026): regra, base de
+dados e página."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -17,7 +18,7 @@ from vigoria.dados.tabelas import Utilizador
 from vigoria.interface.estado import para_estado
 from vigoria.interface.passos import respostas_de_questionario
 from vigoria.modelos.questionario import Questionario
-from vigoria.motor.limite_diario import inicio_do_dia, pode_gerar
+from vigoria.motor.limite_diario import inicio_do_dia, inicio_do_mes, pode_gerar
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -40,6 +41,25 @@ def test_inicio_do_dia_de_lisboa(agora: datetime, meia_noite_utc: datetime) -> N
 
 
 @pytest.mark.parametrize(
+    ("agora", "dia_1_utc"),
+    [
+        # Inverno: o dia 1 em Lisboa começa à meia-noite UTC.
+        (datetime(2026, 11, 1, 0, 0, tzinfo=UTC), datetime(2026, 11, 1, 0, 0, tzinfo=UTC)),
+        (datetime(2026, 11, 30, 23, 59, tzinfo=UTC), datetime(2026, 11, 1, 0, 0, tzinfo=UTC)),
+        # Verão: às 23h30 UTC de 31/7 já é 1/8 em Lisboa.
+        (datetime(2026, 7, 31, 23, 30, tzinfo=UTC), datetime(2026, 7, 31, 23, 0, tzinfo=UTC)),
+        (datetime(2026, 7, 31, 22, 59, tzinfo=UTC), datetime(2026, 6, 30, 23, 0, tzinfo=UTC)),
+        # Mudança de hora a meio do mês: o dia 1 de outubro ainda é verão (UTC+1).
+        (datetime(2026, 10, 31, 12, 0, tzinfo=UTC), datetime(2026, 9, 30, 23, 0, tzinfo=UTC)),
+        # Janeiro: o mês anterior é de outro ano.
+        (datetime(2027, 1, 15, 9, 0, tzinfo=UTC), datetime(2027, 1, 1, 0, 0, tzinfo=UTC)),
+    ],
+)
+def test_inicio_do_mes_de_lisboa(agora: datetime, dia_1_utc: datetime) -> None:
+    assert inicio_do_mes(agora) == dia_1_utc
+
+
+@pytest.mark.parametrize(
     ("feitas", "limite", "pode"),
     [(0, 3, True), (2, 3, True), (3, 3, False), (4, 3, False), (99, 0, True), (0, 1, True)],
 )
@@ -52,6 +72,13 @@ def test_limite_configuravel_e_nunca_negativo() -> None:
     assert Configuracao(_env_file=None, vigoria_planos_por_dia=0).vigoria_planos_por_dia == 0  # type: ignore[call-arg]
     with pytest.raises(ValidationError):
         Configuracao(_env_file=None, vigoria_planos_por_dia=-1)  # type: ignore[call-arg]
+
+
+def test_limite_mensal_configuravel_e_nunca_negativo() -> None:
+    assert Configuracao(_env_file=None).vigoria_planos_por_mes == 10  # type: ignore[call-arg]
+    assert Configuracao(_env_file=None, vigoria_planos_por_mes=0).vigoria_planos_por_mes == 0  # type: ignore[call-arg]
+    with pytest.raises(ValidationError):
+        Configuracao(_env_file=None, vigoria_planos_por_mes=-1)  # type: ignore[call-arg]
 
 
 # ---------------------------------------------------------------- Base de dados
@@ -85,6 +112,16 @@ def test_conta_so_os_pedidos_de_hoje_e_so_do_proprio(fabrica: sessionmaker[Sessi
     with fabrica.begin() as s:
         assert r.geracoes_desde(s, a, inicio_do_dia(AGORA)) == 2
         assert r.geracoes_desde(s, b, inicio_do_dia(AGORA)) == 1  # A nunca conta para B
+
+
+def test_conta_so_os_pedidos_deste_mes(fabrica: sessionmaker[Session]) -> None:
+    a = _conta(fabrica, "auth0|ana")
+    with fabrica.begin() as s:
+        r.registar_geracao(s, a, datetime(2026, 10, 31, 23, 59, tzinfo=UTC))  # outubro
+        r.registar_geracao(s, a, datetime(2026, 11, 1, 0, 0, tzinfo=UTC))  # dia 1: conta
+        r.registar_geracao(s, a, AGORA)
+    with fabrica.begin() as s:
+        assert r.geracoes_desde(s, a, inicio_do_mes(AGORA)) == 2
 
 
 def test_apagar_a_conta_apaga_os_pedidos_e_exportar_inclui_os(
@@ -139,8 +176,47 @@ def test_ao_chegar_ao_limite_nao_ha_botao_e_explica_porque(app: None) -> None:
     assert t.LIMITE_DIARIO.format(n=1) in [w.value for w in at.warning]  # aviso, não só info
 
 
-def test_texto_do_limite_sem_brasileirismos() -> None:
+def test_ao_chegar_ao_limite_mensal_nao_ha_botao(
+    app: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VIGORIA_PLANOS_POR_DIA", "0")  # só o mensal conta
+    monkeypatch.setenv("VIGORIA_PLANOS_POR_MES", "1")
+    obter_configuracao.cache_clear()
+    at = _no_passo_7()
+    next(b for b in at.button if b.label == t.GERAR).click().run(timeout=60)
+    assert not at.exception and at.session_state["resultado"].id > 0
+    at = _no_passo_7()
+    assert not at.exception
+    assert t.GERAR not in [b.label for b in at.button]
+    assert [w.value for w in at.warning] == [t.LIMITE_MENSAL.format(n=1)]
+
+
+def test_com_os_dois_limites_atingidos_mostra_o_mensal(
+    app: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VIGORIA_PLANOS_POR_MES", "1")  # e o diário é 1 (fixture)
+    obter_configuracao.cache_clear()
+    at = _no_passo_7()
+    next(b for b in at.button if b.label == t.GERAR).click().run(timeout=60)
+    at = _no_passo_7()
+    assert [w.value for w in at.warning] == [t.LIMITE_MENSAL.format(n=1)]
+
+
+def test_sem_limites_ha_sempre_botao(app: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VIGORIA_PLANOS_POR_DIA", "0")
+    monkeypatch.setenv("VIGORIA_PLANOS_POR_MES", "0")
+    obter_configuracao.cache_clear()
+    for _ in range(2):
+        at = _no_passo_7()
+        next(b for b in at.button if b.label == t.GERAR).click().run(timeout=60)
+        assert not at.exception
+    at = _no_passo_7()
+    assert t.GERAR in [b.label for b in at.button] and not at.warning
+
+
+@pytest.mark.parametrize("texto", [t.LIMITE_DIARIO, t.LIMITE_MENSAL])
+def test_texto_do_limite_sem_brasileirismos(texto: str) -> None:
     from vigoria.conteudo.carregar import carregar_avisos
     from vigoria.motor.voz import encontrar_termos
 
-    assert encontrar_termos(carregar_avisos().brasileirismos, t.LIMITE_DIARIO) == ()
+    assert encontrar_termos(carregar_avisos().brasileirismos, texto) == ()
