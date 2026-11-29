@@ -98,6 +98,16 @@ textos:
     Com 2 dias por semana cumpre o mínimo de força, mas fica abaixo da atividade aeróbia
     recomendada (150 a 300 minutos semanais). O plano junta uma caminhada diária fora das
     sessões; logo que possa, acrescente mais um dia.
+  # Ginásio ou piscina (§5.3, G2, G4 e G5; decisão de 29/11/2026)
+  disponibilidade_1_dia_ginasio: >-
+    Com 1 dia por semana em casa fica abaixo do mínimo recomendado de força (2 dias). Com o
+    ginásio ou a piscina já tem atividade aeróbia regular; logo que possa, acrescente mais um
+    dia de força.
+  ginasio_descanso: >-
+    Guarde pelo menos 1 dia por semana sem treino, para o corpo recuperar.
+  ginasio_sedentario: >-
+    Indicou que é sedentário, mas vai ao ginásio ou à piscina {dias} dias por semana.
+    Confirme o seu nível de atividade.
   visceral_reducao: >-
     A gordura visceral tende a reduzir-se proporcionalmente mais depressa do que a
     subcutânea com o mesmo plano.

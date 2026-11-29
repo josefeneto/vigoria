@@ -43,7 +43,8 @@ _CABECALHO = re.compile(r"\A<!--\s*versao:\s*(\d+)\b.*?-->\s*", re.DOTALL)
 
 # Lista explícita: um campo novo do questionário não segue para a LLM por omissão.
 # Ficam de fora os consentimentos, as preferências de lembretes e os dias de treino escolhidos
-# (a semana-tipo é do motor; à LLM chega só o número, `dias_semana`).
+# (a semana-tipo é do motor; à LLM chega só o número, `dias_semana`). Do ginásio ou piscina
+# seguem só se frequenta e o quê (os dias e os minutos são do motor, §5.3).
 CAMPOS_QUESTIONARIO = frozenset(
     {
         "sexo",
@@ -65,6 +66,8 @@ CAMPOS_QUESTIONARIO = frozenset(
         "dias_semana",
         "minutos_dia",
         "preferencias",
+        "ginasio",
+        "ginasio_atividades",
         "refeicoes",
         "restricoes_alimentares",
         "agua_litros",
@@ -145,6 +148,8 @@ def carregar_prompt_correcao() -> PromptSistema:
 def dados_questionario(q: Questionario) -> dict[str, Any]:
     """Respostas necessárias ao plano, sem consentimentos; texto livre à parte."""
     dados = q.model_dump(mode="json", include=set(CAMPOS_QUESTIONARIO))
+    if not dados["ginasio_atividades"]:
+        del dados["ginasio_atividades"]  # sem ginásio, a lista vazia não diz nada à LLM
     livre: dict[str, str] = {}
     restante = MAX_TEXTO_LIVRE
     for campo in CAMPOS_TEXTO_LIVRE:

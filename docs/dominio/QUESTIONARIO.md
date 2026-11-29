@@ -66,6 +66,10 @@ Ao concluir o passo, mostrar o IMC calculado com uma frase de contexto (nunca al
 | `dias_semana` | 1.J | inteiro 1–7, calculado: o número de dias escolhidos (os questionários anteriores a 18/11/2026 só têm este) |
 | `minutos_dia` | 1.J | escolha: 15 / 20 / 30 / 45 / 60 |
 | `preferencias` | 1.K | escolha múltipla: caminhada, Tai Chi, dança, força, natação (o «outro» saiu do ecrã a 19/11/2026, pela mesma razão) |
+| `ginasio` | — | sim / não: «Frequenta um ginásio ou uma piscina?» (obrigatório no ecrã desde 29/11/2026; vazio nos questionários anteriores) |
+| `ginasio_atividades` | — | escolha múltipla, só com «sim»: musculação ou máquinas; cardio (passadeira, bicicleta, elíptica); aulas de grupo (aeróbica, pilates, ioga…); hidroginástica; natação; outra (sem texto) |
+| `ginasio_dias` | — | escolha múltipla, só com «sim»: Seg a Dom («Em que dias costuma ir?») |
+| `ginasio_minutos` | — | escolha, só com «sim»: 30 / 45 / 60 / 90 («Quanto tempo dura cada sessão, em média?»). Efeitos no plano: REGRAS_DOMINIO §5.3 |
 
 ## Passo 4a — Refeições (2.A–2.F)
 

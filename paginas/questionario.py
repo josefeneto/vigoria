@@ -313,6 +313,12 @@ def passo_3() -> None:
     minutos = {m: t.MINUTOS.format(n=m) for m in (15, 20, 30, 45, 60)}
     _escolha("minutos_dia", minutos, **W("minutos_dia"))
     _pills("preferencias", t.PREFERENCIAS)
+    _escolha("ginasio", t.GINASIO, **W("ginasio"))
+    if comum.respostas().get("ginasio") is True:
+        _pills("ginasio_atividades", t.ATIVIDADES_GINASIO)
+        _pills("ginasio_dias", t.DIAS_TREINO)
+        _escolha("ginasio_minutos", t.GINASIO_MINUTOS, **W("ginasio_minutos"))
+        st.caption(t.GINASIO_AJUDA)
 
 
 def passo_4a() -> None:

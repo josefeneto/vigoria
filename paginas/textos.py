@@ -304,6 +304,10 @@ ROTULOS = {
     "dias_treino": "Indique os dias da semana em que pode treinar",
     "minutos_dia": "Quantos minutos por dia?",
     "preferencias": "De que atividades gosta?",
+    "ginasio": "Frequenta um ginásio ou uma piscina?",
+    "ginasio_atividades": "Que atividades faz lá?",
+    "ginasio_dias": "Em que dias costuma ir?",
+    "ginasio_minutos": "Quanto tempo dura cada sessão, em média?",
     "refeicoes": "Refeições",
     "restricoes_alimentares": "Restrições alimentares (opcional)",
     "restricoes_outra": "Que outra restrição?",
@@ -332,6 +336,10 @@ ROTULOS_RESUMO = {
     "dias_treino": "Dias de treino",
     "minutos_dia": "Minutos por dia",
     "preferencias": "Atividades preferidas",
+    "ginasio": "Ginásio ou piscina",
+    "ginasio_atividades": "Atividades no ginásio ou na piscina",
+    "ginasio_dias": "Dias de ginásio ou piscina",
+    "ginasio_minutos": "Duração de cada sessão",
     "agua_litros": "Água por dia",
     "espirituosas_dl_dia": "Bebidas espirituosas por dia",
     "intensidade_pedida": "Intensidade",
@@ -456,6 +464,20 @@ DIAS_TREINO = {
     "sabado": "Sáb",
     "domingo": "Dom",
 }
+GINASIO = {True: "Sim", False: "Não"}
+ATIVIDADES_GINASIO = {
+    "musculacao": "Musculação ou máquinas",
+    "cardio": "Cardio (passadeira, bicicleta, elíptica)",
+    "aulas": "Aulas de grupo (aeróbica, pilates, ioga)",
+    "hidroginastica": "Hidroginástica",
+    "natacao": "Natação",
+    "outra": "Outra",
+}
+GINASIO_MINUTOS = {m: f"{m} min" for m in (30, 45, 60, 90)}
+GINASIO_AJUDA = (
+    "O plano em casa conta com estas atividades: por exemplo, não põe força em casa "
+    "nos dias de musculação."
+)
 DIAS_TREINO_RECOMENDACAO = (
     "Recomendação: se puder, escolha dias de treino intervalados, para um plano otimizado. "
     "Os treinos de força nunca ficam em dois dias seguidos."
@@ -632,6 +654,8 @@ OPCOES = {
     "equipamento": EQUIPAMENTO,
     "dias_treino": DIAS_TREINO,
     "preferencias": PREFERENCIAS,
+    "ginasio_atividades": ATIVIDADES_GINASIO,
+    "ginasio_dias": DIAS_TREINO,
     "restricoes_alimentares": RESTRICOES,
     "agua_litros": AGUA,
     "bebidas_acucaradas_litros": BEBIDAS_ACUCARADAS,
@@ -649,6 +673,7 @@ UNIDADES = {
     "cintura_cm": " cm",
     "halteres_kg": " kg",
     "minutos_dia": " min",
+    "ginasio_minutos": " min",
     "espirituosas_dl_dia": " dl",
     "peso_alvo_kg": " kg",
     "cintura_alvo_cm": " cm",

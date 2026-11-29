@@ -166,6 +166,22 @@ Dança e Tai Chi juntos: na app, dois cartões em cada fase; no PDF, uma só sec
 
 **A CONFIRMAR (revisão profissional):** a classificação dos vídeos de Tai Chi por nível («Esforço Mínimo» → ligeira, na cadeira; «Esforço Médio» → média; «Esforço Normal» → alta) e se outras condições, além do equilíbrio e da osteoporose, devem limitar o Tai Chi ao nível ligeira.
 
+### 5.3 Ginásio ou piscina (decisão de 29/11/2026)
+
+Pergunta do passo 3 (QUESTIONARIO.md): «Frequenta um ginásio ou uma piscina?» e, com «Sim», as atividades, os dias e a duração média de cada sessão. Aplicação em `regras/ginasio.py`, `motor/estrategia.py` e `motor/semana.py`; textos em `avisos.yaml`. O plano continua a ser de treino em casa. **O ginásio nunca alivia uma regra de segurança:** a intensidade, o modo prudente e as restrições não mudam.
+
+| Regra | Decisão | Notas |
+|---|---|---|
+| G1 | Contam como atividade aeróbia: cardio, aulas de grupo, hidroginástica e natação. A musculação e «outra» não contam. Minutos aeróbios por semana = n.º de dias × duração média. | Com musculação e uma atividade aeróbia, conta a sessão inteira. |
+| G2 | Com 1 ou 2 dias em casa (§3) e **150 minutos aeróbios por semana ou mais** no ginásio ou na piscina: sem caminhada diária (os dias sem sessão ficam «caminhada leve (opcional)»). Com 1 dia, o aviso fala só da força («Com 1 dia por semana em casa fica abaixo do mínimo recomendado de força (2 dias)…»); com 2 dias, sem aviso (a força já está no mínimo). | Abaixo dos 150 minutos, fica tudo como na §3. |
+| G3 | A força em casa nunca calha num dia de musculação no ginásio: esses dias de casa passam a cardio, e a força vai para os outros dias de casa, com as regras da §5 (nunca em dias seguidos). Se não couber, há menos dias de força em casa (nenhum, se todos os dias de casa forem de musculação). | `motor/semana.py`, `dias_de_forca(..., evitar=...)`. |
+| G4 | Se, juntando os dias de casa e os do ginásio, não sobrar nenhum dia livre na semana: nota fixa «Guarde pelo menos 1 dia por semana sem treino, para o corpo recuperar.» | `avisos.yaml`, `ginasio_descanso`. |
+| G5 | Atividade atual «sedentário» com ginásio ou piscina em 3 dias por semana ou mais: aviso, sem bloquear («Indicou que é sedentário, mas vai ao ginásio ou à piscina N dias por semana. Confirme o seu nível de atividade.»). | `avisos.yaml`, `ginasio_sedentario`. |
+
+À LLM seguem só `ginasio` e `ginasio_atividades` (os dias e os minutos são do motor). Prompt v8, regra 8: pode dizer que o plano em casa complementa essas atividades e que as pode manter; nunca sugerir fazer mais nem dar instruções dessas atividades. Os questionários anteriores (sem resposta) ficam como antes.
+
+**A CONFIRMAR (revisão profissional):** o limiar de 150 minutos (G2), os 3 dias da G5 e se a musculação no ginásio deve contar para o mínimo de força da §3.
+
 ## 6. Biblioteca de exercícios e resolução da incoerência da Fase 4
 
 ### 6.1 Campos da biblioteca
@@ -347,3 +363,4 @@ Não há decisões de domínio pendentes.
 - 17/11/2026 — Fase 10E: dança opcional (§5.1, D1 a D7). Com 1 ou 2 dias por semana, nos dias de caminhada leve; minutos limitados à sessão (`minutos_dia` − 10, mínimo 10); prótese ou cirurgia recente conta como joelhos (qualquer articulação dos membros inferiores); a hipertensão controlada não limita. O prompt fica como está.
 - 18/11/2026 — Dias de treino escolhidos pela pessoa (1.J, `dias_treino`) em vez do número de dias; todos os dias equivalentes, sem domingo de descanso; força nunca em dias seguidos (com dois dias seguidos, 1 dia de força); dança em qualquer dia de caminhada leve (§5 e §5.1, D4).
 - 18/11/2026 — Fase 10F: Tai Chi opcional (§5.2, T1 a T7), com o mesmo código da dança onde é comum; no PDF, dança e Tai Chi juntos numa secção compacta. O prompt fica como está.
+- 29/11/2026 — Ginásio ou piscina (§5.3, G1 a G5), pedido por utilizadores amigos: minutos aeróbios do ginásio dispensam a caminhada diária a partir de 150 por semana; sem força em casa nos dias de musculação; nota de descanso sem dia livre; aviso «sedentário» com 3 dias ou mais. Prompt v8.

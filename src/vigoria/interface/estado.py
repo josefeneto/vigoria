@@ -30,6 +30,8 @@ _LISTAS = {
     "equipamento",
     "dias_treino",
     "preferencias",
+    "ginasio_atividades",
+    "ginasio_dias",
     "restricoes_alimentares",
 }
 _POR_OMISSAO: dict[str, Any] = {

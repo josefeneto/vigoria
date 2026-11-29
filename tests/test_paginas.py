@@ -127,6 +127,26 @@ def test_caixas_de_numero_vazias_com_texto_de_ajuda() -> None:
     assert all(n.proto.placeholder == t.ESCREVER_NUMERO for n in at.number_input)
 
 
+def test_ginasio_so_pede_o_resto_com_sim() -> None:
+    """Passo 3 (29/11/2026): com «Não», só a pergunta do ginásio; com «Sim», mais três."""
+    from paginas import textos as t
+
+    rotulos = [t.ROTULOS[c] for c in ("ginasio_atividades", "ginasio_dias", "ginasio_minutos")]
+    at = _app()
+    _persona(at)  # as personas não vão ao ginásio
+    at.session_state["passo"] = "3"
+    at.run()
+    botoes = {b.label: b for b in at.get("button_group")}
+    assert botoes[t.ROTULOS["ginasio"]].value is False
+    assert not set(rotulos) & set(botoes)
+    botoes[t.ROTULOS["ginasio"]].set_value(True).run()
+    botoes = {b.label: b for b in at.get("button_group")}
+    assert set(rotulos) <= set(botoes)
+    assert botoes[t.ROTULOS["ginasio_minutos"]].options == ["30 min", "45 min", "60 min", "90 min"]
+    assert any(c.value == t.GINASIO_AJUDA for c in at.caption)
+    assert not at.exception
+
+
 def test_vinho_e_doces_em_botoes_como_o_pao() -> None:
     at = _app()
     _persona(at, vinho_copos_dia=10, doces_por_semana=2)

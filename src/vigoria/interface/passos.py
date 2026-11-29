@@ -51,7 +51,17 @@ CAMPOS: dict[str, tuple[str, ...]] = {
         "medicacao_notas",
     ),
     "2b": ("limitacoes", "limitacoes_gravidade", "limitacoes_outra"),
-    "3": ("equipamento", "halteres_kg", "dias_treino", "minutos_dia", "preferencias"),
+    "3": (
+        "equipamento",
+        "halteres_kg",
+        "dias_treino",
+        "minutos_dia",
+        "preferencias",
+        "ginasio",
+        "ginasio_atividades",
+        "ginasio_dias",
+        "ginasio_minutos",
+    ),
     "4a": ("refeicoes", "restricoes_alimentares", "restricoes_outra"),
     "4b": (
         "agua_litros",
@@ -97,8 +107,9 @@ def _tem(respostas: Mapping[str, Any], campo: str, valor: str) -> bool:
 CALCULADOS = frozenset({"dias_semana"})
 
 # Obrigatórios na interface, mas com valor por omissão no Questionario (os dias de treino
-# ficam vazios nos questionários anteriores a 18/11/2026).
-OBRIGATORIOS = frozenset({"dias_treino"})
+# ficam vazios nos questionários anteriores a 18/11/2026; o ginásio, nos anteriores a
+# 29/11/2026).
+OBRIGATORIOS = frozenset({"dias_treino", "ginasio"})
 
 # Campos condicionais: só se aplicam (e então são obrigatórios) se a opção foi escolhida.
 # A ordem conta: a outra articulação depende das zonas, que dependem da dor articular.
@@ -109,6 +120,9 @@ CONDICIONAIS: dict[str, Callable[[Mapping[str, Any]], bool]] = {
     "condicoes_outras": lambda r: _tem(r, "condicoes", Condicao.OUTRA),
     "limitacoes_outra": lambda r: _tem(r, "limitacoes", Limitacao.OUTRA),
     "halteres_kg": lambda r: _tem(r, "equipamento", Equipamento.HALTERES),
+    "ginasio_atividades": lambda r: r.get("ginasio") is True,
+    "ginasio_dias": lambda r: r.get("ginasio") is True,
+    "ginasio_minutos": lambda r: r.get("ginasio") is True,
     "restricoes_outra": lambda r: _tem(r, "restricoes_alimentares", RestricaoAlimentar.OUTRA),
 }
 

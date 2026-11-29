@@ -96,6 +96,14 @@ def _percorrer(page: Page, largura: str) -> None:
     _clicar(page, "Alterar")
     for i, passo in enumerate(PASSOS, start=3):
         _capturar(page, largura, f"{i:02d}_passo_{passo}")
+        if passo == "3":  # ginásio (29/11/2026): as perguntas que só aparecem com «Sim»
+            page.get_by_text("Sim", exact=True).first.click()
+            _esperar(page)
+            page.get_by_text("Musculação ou máquinas", exact=True).first.click()
+            _esperar(page)
+            _capturar(page, largura, f"{i:02d}b_passo_3_ginasio")
+            page.get_by_text("Não", exact=True).first.click()
+            _esperar(page)
         _clicar(page, "Seguinte")
     _capturar(page, largura, "11_passo_7")
     tamanho = page.viewport_size or {"width": 390, "height": 2600}

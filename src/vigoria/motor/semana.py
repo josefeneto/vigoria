@@ -10,6 +10,10 @@ de cardio. Cada sessão dura `minutos_dia`. Todos os dias valem o mesmo: os dias
 sessão (duração 0) são «caminhada leve (opcional)», ou «caminhada diária» com menos de
 3 dias por semana.
 
+Ginásio (§5.3, G3, desde 29/11/2026): a força em casa nunca calha num dia de musculação no
+ginásio; esses dias de casa passam a cardio, e a força vai para os outros (menos, se não
+couber).
+
 Questionários anteriores a 18/11/2026 só têm `dias_semana`: usam os dias de DIAS_FIXOS.
 """
 
@@ -19,6 +23,7 @@ from vigoria.conteudo.carregar import carregar_avisos
 from vigoria.modelos.estrategia import Estrategia
 from vigoria.modelos.plano import DiaSemana, SessaoDia
 from vigoria.modelos.questionario import Questionario
+from vigoria.regras.ginasio import dias_musculacao
 
 D = DiaSemana
 ORDEM = list(DiaSemana)
@@ -58,12 +63,16 @@ def _intervalos(indices: tuple[int, ...]) -> list[int]:
     return [(b - a) % 7 for a, b in zip(indices, indices[1:] + indices[:1], strict=True)]
 
 
-def dias_de_forca(dias: tuple[DiaSemana, ...]) -> tuple[DiaSemana, ...]:
+def dias_de_forca(
+    dias: tuple[DiaSemana, ...], evitar: frozenset[DiaSemana] = frozenset()
+) -> tuple[DiaSemana, ...]:
     """Os dias de força entre os dias de treino: o número de `numero_dias_forca`, nunca dois
-    seguidos; se não couberem, menos. Entre as escolhas possíveis, a mais espaçada (maior
-    intervalo mínimo) e, em empate, a que começa mais cedo na semana."""
-    indices = sorted(ORDEM.index(d) for d in set(dias))
-    for n in range(min(numero_dias_forca(len(indices)), len(indices)), 0, -1):
+    seguidos nem num dia de `evitar` (musculação no ginásio); se não couberem, menos. Entre
+    as escolhas possíveis, a mais espaçada (maior intervalo mínimo) e, em empate, a que
+    começa mais cedo na semana."""
+    todos = sorted(ORDEM.index(d) for d in set(dias))
+    indices = [i for i in todos if ORDEM[i] not in evitar]
+    for n in range(min(numero_dias_forca(len(todos)), len(indices)), 0, -1):
         possiveis = [c for c in combinations(indices, n) if min(_intervalos(c)) > 1]
         if possiveis:
             melhor = min(possiveis, key=lambda c: (-min(_intervalos(c)), c))
@@ -79,7 +88,7 @@ def dias_de_treino(q: Questionario) -> tuple[DiaSemana, ...]:
 def sessoes(q: Questionario) -> dict[DiaSemana, str]:
     """Tipo de dia (avisos.yaml, rotulos.semana) em cada dia com sessão."""
     dias = dias_de_treino(q)
-    forca = dias_de_forca(dias)
+    forca = dias_de_forca(dias, dias_musculacao(q))
     cardio = [d for d in dias if d not in forca]
     tipos_cardio = _CARDIO[len(dias)]
     if len(tipos_cardio) != len(cardio):  # menos dias de força do que o previsto

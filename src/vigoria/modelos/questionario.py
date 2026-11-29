@@ -98,6 +98,17 @@ class Preferencia(StrEnum):
     OUTRO = "outro"
 
 
+class AtividadeGinasio(StrEnum):
+    """O que faz no ginásio ou na piscina (decisão de 29/11/2026, REGRAS_DOMINIO §5.3)."""
+
+    MUSCULACAO = "musculacao"
+    CARDIO = "cardio"
+    AULAS = "aulas"
+    HIDROGINASTICA = "hidroginastica"
+    NATACAO = "natacao"
+    OUTRA = "outra"
+
+
 class RestricaoAlimentar(StrEnum):
     VEGETARIANO = "vegetariano"
     SEM_LACTOSE = "sem_lactose"
@@ -209,6 +220,12 @@ class Questionario(BaseModel):
     dias_semana: int = Field(ge=1, le=7)
     minutos_dia: Literal[15, 20, 30, 45, 60]
     preferencias: list[Preferencia] = Field(min_length=1)
+    # Ginásio ou piscina (desde 29/11/2026; None nos questionários anteriores). Os outros três
+    # campos só com `ginasio` verdadeiro; os dias pela ordem da semana.
+    ginasio: bool | None = None
+    ginasio_atividades: list[AtividadeGinasio] = []
+    ginasio_dias: list[DiaSemana] = []
+    ginasio_minutos: Literal[30, 45, 60, 90] | None = None
 
     # Passo 4a — refeições
     refeicoes: Refeicoes
@@ -255,6 +272,18 @@ class Questionario(BaseModel):
             return dados | {"dias_treino": dias, "dias_semana": len(dias)}
         return dados
 
+    @model_validator(mode="before")
+    @classmethod
+    def _dias_de_ginasio(cls, dados: Any) -> Any:
+        """Dias de ginásio sem repetições e pela ordem da semana."""
+        if isinstance(dados, dict) and dados.get("ginasio_dias"):
+            try:
+                escolhidos = {DiaSemana(d) for d in dados["ginasio_dias"]}
+            except ValueError:
+                return dados
+            return dados | {"ginasio_dias": [d for d in DiaSemana if d in escolhidos]}
+        return dados
+
     @model_validator(mode="after")
     def _validar_coerencia(self) -> Self:
         _exclusivo(self.condicoes, Condicao.NENHUMA, "condicoes")
@@ -282,6 +311,8 @@ class Questionario(BaseModel):
         _so_com(self.condicoes_outras, Condicao.OUTRA in self.condicoes, "condicoes_outras")
         _so_com(self.limitacoes_outra, Limitacao.OUTRA in self.limitacoes, "limitacoes_outra")
         _so_com(self.halteres_kg, Equipamento.HALTERES in self.equipamento, "halteres_kg")
+        for campo in ("ginasio_atividades", "ginasio_dias", "ginasio_minutos"):
+            _so_com(getattr(self, campo), self.ginasio is True, campo)
         _so_com(
             self.restricoes_outra,
             RestricaoAlimentar.OUTRA in self.restricoes_alimentares,

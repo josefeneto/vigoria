@@ -30,6 +30,7 @@
     "caminhada",
     "forca"
   ],
+  "ginasio": false,
   "refeicoes": {
     "pequeno_almoco": "café com leite e duas torradas",
     "almoco": "carne ou peixe com batata ou arroz, sopa",

@@ -16,7 +16,8 @@ from vigoria.modelos.questionario import (
     SimNaoNaoSei,
 )
 from vigoria.motor.acolhimento import Acolhimento, acolher
-from vigoria.regras import textos
+from vigoria.motor.semana import dias_de_treino
+from vigoria.regras import ginasio, textos
 from vigoria.regras.calculos import SEMANAS_MARCOS, marcos_peso_kg
 from vigoria.regras.elegibilidade import Elegibilidade, Modo, avaliar_elegibilidade
 from vigoria.regras.intensidade import (
@@ -51,7 +52,7 @@ def gerar_estrategia(q: Questionario) -> Estrategia:
         intensidade_limitada_por=intensidade.limitada_por,
         explicacao_intensidade=intensidade.explicacao,
         sessoes_curtas=sessoes_curtas(q.minutos_dia),
-        caminhada_diaria_extra=abaixo_do_minimo(q.dias_semana),
+        caminhada_diaria_extra=caminhada_diaria_extra(q),
         indicadores=acolhimento.indicadores,
         modulo_gordura_visceral=acolhimento.indicadores.cintura_de_risco,
         usar_frequencia_cardiaca=eleg.usar_frequencia_cardiaca,
@@ -102,10 +103,7 @@ def avisos(q: Questionario, eleg: Elegibilidade, acolhimento: Acolhimento) -> tu
     lista.extend(avisos_condicoes(q))
     if not eleg.usar_frequencia_cardiaca:
         lista.append(textos.ESFORCO_PERCEBIDO)
-    if abaixo_do_minimo(q.dias_semana):
-        lista.append(
-            textos.DISPONIBILIDADE_1_DIA if q.dias_semana == 1 else textos.DISPONIBILIDADE_2_DIAS
-        )
+    lista.extend(avisos_disponibilidade(q))
     lista.extend(avisos_objetivo(acolhimento))
     # O ganho muscular pedido nunca excede o máximo: o questionário limita-o a 2 kg (5.C).
     if ind.cintura_de_risco:
@@ -113,6 +111,28 @@ def avisos(q: Questionario, eleg: Elegibilidade, acolhimento: Acolhimento) -> tu
         if {Condicao.HIPERTENSAO, Condicao.DOENCA_CARDIOVASCULAR} & set(q.condicoes):
             lista.append(textos.INTENSIFICACAO_VALIDACAO_MEDICA)
     return tuple(dict.fromkeys(lista))
+
+
+def caminhada_diaria_extra(q: Questionario) -> bool:
+    """Caminhada diária com 1 ou 2 dias em casa (§3), salvo se o ginásio ou a piscina já
+    derem a atividade aeróbia recomendada (§5.3, G2)."""
+    return abaixo_do_minimo(q.dias_semana) and not ginasio.aerobia_suficiente(q)
+
+
+def avisos_disponibilidade(q: Questionario) -> list[str]:
+    """Avisos dos dias disponíveis (§3) e do ginásio ou piscina (§5.3, G2, G4 e G5)."""
+    lista = []
+    if abaixo_do_minimo(q.dias_semana):
+        if not ginasio.aerobia_suficiente(q):
+            um_dia = q.dias_semana == 1
+            lista.append(textos.DISPONIBILIDADE_1_DIA if um_dia else textos.DISPONIBILIDADE_2_DIAS)
+        elif q.dias_semana == 1:  # com 2 dias, a força já está no mínimo: sem aviso
+            lista.append(textos.DISPONIBILIDADE_1_DIA_GINASIO)
+    if ginasio.sedentario_incoerente(q):
+        lista.append(textos.GINASIO_SEDENTARIO.format(dias=len(q.ginasio_dias)))
+    if ginasio.frequenta(q) and ginasio.sem_dia_livre(q, dias_de_treino(q)):
+        lista.append(textos.GINASIO_DESCANSO)
+    return lista
 
 
 def avisos_objetivo(acolhimento: Acolhimento) -> list[str]:
