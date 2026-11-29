@@ -507,12 +507,16 @@ body:has(.st-key-faixa_topo) [data-testid="stMainBlockContainer"] > [data-testid
 
 /* ---- Descarregar na app instalada (25/11/2026, comum.descarga). No iPhone, com a app no ecrã
    principal, um ficheiro descarregado abre por cima da app sem forma de voltar: aí mostra-se a
-   ligação (página com «Voltar à Vigoria») e esconde-se o botão. No navegador, o contrário. */
+   ligação (página com «Voltar à Vigoria») e esconde-se o botão. No navegador, o contrário.
+   O Streamlit envolve cada contentor numa caixa (stLayoutWrapper), que é a que ocupa lugar na
+   linha: esconde-se também essa, senão fica um espaço a mais antes do PDF (29/11/2026). */
 @media not all and (display-mode: standalone) {
-  [class*="st-key-descarga_app_"] { display: none; }
+  [class*="st-key-descarga_app_"],
+  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-descarga_app_"]) { display: none; }
 }
 @media (display-mode: standalone) {
-  [class*="st-key-descarga_navegador_"] { display: none; }
+  [class*="st-key-descarga_navegador_"],
+  [data-testid="stLayoutWrapper"]:has(> [class*="st-key-descarga_navegador_"]) { display: none; }
 }
 
 /* ---- A minha conta, linha de cada plano (29/11/2026, iPhone): Abrir, Apagar e PDF com a mesma

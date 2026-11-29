@@ -323,3 +323,6 @@ def test_css_troca_o_botao_pela_ligacao_so_na_app_instalada() -> None:
     fora_da_app = "@media not all and (display-mode: standalone) {\n"
     assert fora_da_app + '  [class*="st-key-descarga_app_"]' in css
     assert '@media (display-mode: standalone) {\n  [class*="st-key-descarga_navegador_"]' in css
+    # Também a caixa que o Streamlit põe à volta (senão fica um espaço a mais na linha).
+    for tipo in ("app", "navegador"):
+        assert f'[data-testid="stLayoutWrapper"]:has(> [class*="st-key-descarga_{tipo}_"])' in css
