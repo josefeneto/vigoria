@@ -428,6 +428,63 @@ def test_apagar_um_plano_apaga_os_registos_dele(fabrica: sessionmaker[Session]) 
         assert len(r.listar_registos(s, uid, outro.id)) == 1
 
 
+def _outro_plano(s: Session, uid: int) -> r.PlanoDaConta:
+    qid = r.guardar_questionario(s, uid, _questionario())
+    res = _resultado()
+    outro = r.guardar_plano(s, uid, qid, res.plano, res.estrategia, res.modelo)
+    _recuar(s, outro.id)
+    return outro
+
+
+def test_so_o_plano_atual_aceita_registos(fabrica: sessionmaker[Session]) -> None:
+    """29/11/2026: um só plano ativo; os anteriores ficam só para consulta."""
+    with fabrica.begin() as s:
+        uid, antigo = _com_registo(s, A)
+        (registo,) = r.listar_registos(s, uid, antigo.id)
+        novo = _outro_plano(s, uid)
+        assert r.plano_atual_id(s, uid) == novo.id
+    with fabrica.begin() as s:
+        with pytest.raises(r.PlanoAnterior):
+            r.guardar_registo(s, uid, antigo.id, _dia(3), PESO, HOJE)
+        with pytest.raises(r.PlanoAnterior):
+            r.atualizar_registo(s, uid, registo.id, _dia(1), ValoresRegisto(peso_kg=91.0), HOJE)
+        assert not r.apagar_registo(s, uid, registo.id)
+        assert r.listar_registos(s, uid, antigo.id) == [registo]  # o histórico fica igual
+        assert r.guardar_registo(s, uid, novo.id, _dia(1), PESO, HOJE).semana == 1
+
+
+def test_apagar_o_plano_atual_torna_atual_o_anterior(fabrica: sessionmaker[Session]) -> None:
+    with fabrica.begin() as s:
+        uid, antigo = _com_registo(s, A)
+        novo = _outro_plano(s, uid)
+    with fabrica.begin() as s:
+        assert r.apagar_plano(s, uid, novo.id)
+        assert r.plano_atual_id(s, uid) == antigo.id
+        assert r.guardar_registo(s, uid, antigo.id, _dia(3), PESO, HOJE).semana == 3
+        assert r.apagar_plano(s, uid, antigo.id)
+        assert r.plano_atual_id(s, uid) is None
+
+
+def test_plano_atual_de_a_nao_depende_de_b(fabrica: sessionmaker[Session]) -> None:
+    with fabrica.begin() as s:
+        uid_a, plano_a = _com_plano(s, A)
+        uid_b, plano_b = _com_plano(s, B)  # mais recente, mas de outra conta
+        _recuar(s, plano_a.id)
+        assert r.plano_atual_id(s, uid_a) == plano_a.id
+        assert r.plano_atual_id(s, uid_b) == plano_b.id
+        assert r.guardar_registo(s, uid_a, plano_a.id, _dia(1), PESO, HOJE).semana == 1
+        _outro_plano(s, uid_b)  # o plano novo de B não torna anterior o de A
+        assert r.guardar_registo(s, uid_a, plano_a.id, _dia(2), PESO, HOJE).semana == 2
+
+
+def test_os_lembretes_seguem_o_plano_atual(fabrica: sessionmaker[Session]) -> None:
+    with fabrica.begin() as s:
+        uid, antigo = _com_plano(s, A)
+        novo = _outro_plano(s, uid)
+        (d,) = r.destinatarios_de_lembretes(s)
+        assert d.plano_id == novo.id == r.plano_atual_id(s, uid) != antigo.id
+
+
 def test_o_plano_novo_traz_as_preferencias_do_questionario(fabrica: sessionmaker[Session]) -> None:
     with fabrica.begin() as s:
         uid = _conta(s, A)

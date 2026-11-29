@@ -103,6 +103,10 @@ class PlanoDeOutro(LookupError):
     """O questionário ou o plano indicado não pertence a este utilizador."""
 
 
+class PlanoAnterior(ValueError):
+    """O plano não é o atual da pessoa: os registos dele ficam só para consulta (29/11/2026)."""
+
+
 class DataFutura(ValueError):
     """A data do registo é posterior a hoje."""
 
@@ -296,6 +300,17 @@ def ultimo_plano(s: Session, utilizador_id: int) -> PlanoDaConta | None:
     return None if linha is None else _plano_da_conta(s, linha)
 
 
+def plano_atual_id(s: Session, utilizador_id: int) -> int | None:
+    """O plano atual (ativo) é sempre o mais recente da conta; os outros são histórico.
+
+    Só o atual aceita registos novos, retificações e apagamentos de registos, e é o único
+    que os lembretes seguem (L4). Se for apagado, o anterior volta a ser o atual.
+    """
+    return s.scalar(
+        select(func.max(PlanoGuardado.id)).where(PlanoGuardado.utilizador_id == utilizador_id)
+    )
+
+
 def apagar_plano(s: Session, utilizador_id: int, plano_id: int) -> bool:
     """Apaga um plano da pessoa e os registos dele; False se não existir ou for de outro.
 
@@ -442,6 +457,8 @@ def guardar_registo(
     criado_em = _criado_em(s, utilizador_id, plano_id)
     if criado_em is None:
         raise PlanoDeOutro(plano_id)
+    if plano_id != plano_atual_id(s, utilizador_id):
+        raise PlanoAnterior(plano_id)
     semana = _semana_valida(inicio_do_plano(criado_em), dia, hoje)
     frequencia = obter_preferencias(s, utilizador_id).frequencia
     if periodo_ocupado(semana, frequencia, _semanas_do_plano(s, utilizador_id, plano_id)):
@@ -466,7 +483,10 @@ def atualizar_registo(
     valores: ValoresRegisto,
     hoje: date,
 ) -> RegistoDaConta | None:
-    """Retifica um registo; None se não existir ou for de outro utilizador."""
+    """Retifica um registo; None se não existir ou for de outro utilizador.
+
+    PlanoAnterior se o registo for de um plano que já não é o atual.
+    """
     linha = s.scalar(
         select(RegistoProgresso).where(
             RegistoProgresso.id == registo_id, RegistoProgresso.utilizador_id == utilizador_id
@@ -477,6 +497,8 @@ def atualizar_registo(
     criado_em = _criado_em(s, utilizador_id, linha.plano_id)
     if criado_em is None:
         return None
+    if linha.plano_id != plano_atual_id(s, utilizador_id):
+        raise PlanoAnterior(linha.plano_id)
     semana = _semana_valida(inicio_do_plano(criado_em), dia, hoje)
     if semana != linha.semana:  # na mesma semana, retificar é sempre possível
         semanas = _semanas_do_plano(s, utilizador_id, linha.plano_id)
@@ -492,10 +514,12 @@ def atualizar_registo(
 
 
 def apagar_registo(s: Session, utilizador_id: int, registo_id: int) -> bool:
-    """False se não existir ou for de outro utilizador."""
+    """False se não existir, for de outro utilizador ou de um plano que já não é o atual."""
     apagados = s.execute(
         delete(RegistoProgresso).where(
-            RegistoProgresso.id == registo_id, RegistoProgresso.utilizador_id == utilizador_id
+            RegistoProgresso.id == registo_id,
+            RegistoProgresso.utilizador_id == utilizador_id,
+            RegistoProgresso.plano_id == plano_atual_id(s, utilizador_id),
         )
     ).rowcount
     return apagados == 1
@@ -505,7 +529,8 @@ def apagar_registo(s: Session, utilizador_id: int, registo_id: int) -> bool:
 
 
 def destinatarios_de_lembretes(s: Session) -> list[Destinatario]:
-    """Quem tem o acompanhamento e os lembretes ligados, cada um com o plano mais recente (L4).
+    """Quem tem o acompanhamento e os lembretes ligados, cada um com o plano atual, que é o
+    mais recente (L4; plano_atual_id).
 
     A única função sem `utilizador_id`: é a tarefa diária que a usa, não uma página. Não lê
     respostas nem registos; a lista de convidados aplica-se em tarefas/lembretes.py.

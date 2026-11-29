@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError
 from streamlit.testing.v1 import AppTest
 
 from paginas import comum, sessao
+from paginas import textos as t
 from vigoria import config
 from vigoria.config import obter_configuracao
 from vigoria.contas.entrada import AVISO_LISTA_VAZIA
@@ -423,6 +424,31 @@ def test_progresso_regista_edita_e_apaga(bd: str) -> None:
     at.button(key="apagar_sim_1").click().run()
     assert not at.exception
     assert _contar(bd, RegistoProgresso) == 0
+
+
+def test_plano_anterior_so_para_consulta(bd: str) -> None:
+    """29/11/2026: só o plano mais recente aceita registos; os outros ficam em histórico."""
+    at = _com_plano_e_progresso()
+    _guardar_registo(at, peso=93.5)
+    antigo = at.session_state["resultado"].id
+    _gerar(at)
+    novo = at.session_state["resultado"].id
+    at.switch_page(CONTA).run()
+    atuais = [m.value for m in at.markdown if t.CONTA_PLANO_ATUAL in m.value]
+    assert len(atuais) == 1  # só o mais recente
+    at.button(key=f"abrir_{antigo}").click().run()
+    at.switch_page(PROGRESSO).run()
+    assert not at.exception
+    assert t.PROGRESSO_PLANO_ANTERIOR in [i.value for i in at.info]
+    assert not at.number_input  # sem formulário
+    assert any("Peso (kg): 93,5" in m.value for m in at.markdown)  # o histórico vê-se
+    assert not [b for b in at.button if b.key in ("editar_1", "apagar_1")]
+    # De volta ao plano atual: o formulário volta.
+    at.switch_page(CONTA).run()
+    at.button(key=f"abrir_{novo}").click().run()
+    at.switch_page(PROGRESSO).run()
+    assert t.PROGRESSO_PLANO_ANTERIOR not in [i.value for i in at.info]
+    assert at.number_input
 
 
 def test_progresso_registo_vazio_nao_guarda(bd: str) -> None:

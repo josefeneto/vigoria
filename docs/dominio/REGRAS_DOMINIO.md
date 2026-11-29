@@ -326,7 +326,7 @@ Aplicação em `regras/lembretes.py`; envio pela tarefa diária `tarefas/lembret
 | L1 | Prazos | Prazo = último dia do período (hora de Lisboa). Primeiro lembrete a partir de 2 dias depois do prazo; segundo e último a partir de 5 dias, só se o primeiro saiu num dia anterior. Nunca dois no mesmo dia; nunca mais de 2 por período. |
 | L2 | Período lembrado | Só o período terminado mais recente. Se esse tem registo, não há lembrete, mesmo que falte um mais antigo. |
 | L3 | Limite | Nada mais de 7 dias depois do prazo (uma execução falhada é apanhada no dia seguinte, dentro deste limite). |
-| L4 | Plano | Só o plano mais recente. Na manutenção, períodos de 4 semanas (R4). |
+| L4 | Plano | Só o plano atual, que é sempre o mais recente da conta. Na manutenção, períodos de 4 semanas (R4). |
 | L5 | Suspensão | Com 3 períodos seguidos terminados sem registo, os lembretes ficam suspensos até haver um registo novo. Sem email a avisar da suspensão. |
 
 O email nunca tem dados de saúde, semanas nem datas; tem sempre a ligação «Deixar de receber lembretes», que desliga só os lembretes (o acompanhamento continua ligado). Textos em `notificacoes/modelos/lembrete.yaml`.
@@ -364,3 +364,4 @@ Não há decisões de domínio pendentes.
 - 18/11/2026 — Dias de treino escolhidos pela pessoa (1.J, `dias_treino`) em vez do número de dias; todos os dias equivalentes, sem domingo de descanso; força nunca em dias seguidos (com dois dias seguidos, 1 dia de força); dança em qualquer dia de caminhada leve (§5 e §5.1, D4).
 - 18/11/2026 — Fase 10F: Tai Chi opcional (§5.2, T1 a T7), com o mesmo código da dança onde é comum; no PDF, dança e Tai Chi juntos numa secção compacta. O prompt fica como está.
 - 29/11/2026 — Ginásio ou piscina (§5.3, G1 a G5), pedido por utilizadores amigos: minutos aeróbios do ginásio dispensam a caminhada diária a partir de 150 por semana; sem força em casa nos dias de musculação; nota de descanso sem dia livre; aviso «sedentário» com 3 dias ou mais. Prompt v8.
+- 29/11/2026 — Um só plano ativo por conta (pedido do José): o plano atual é sempre o mais recente; só ele aceita registos novos, retificações e apagamentos de registos, e só ele tem lembretes (L4). Os anteriores ficam em histórico, só para consulta. Se o atual for apagado, o anterior volta a ser o atual.

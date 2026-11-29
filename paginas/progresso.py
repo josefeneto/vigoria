@@ -139,6 +139,9 @@ def _gravar(
     except ValidationError as erro:
         st.error(_mensagem_invalida(erro), icon=":material/error:")
         return
+    except repositorios.PlanoAnterior:
+        st.error(t.PROGRESSO_PLANO_ANTERIOR, icon=":material/error:")
+        return
     except repositorios.DataFutura:
         st.error(t.REGISTO_DATA_FUTURA, icon=":material/error:")
         return
@@ -433,9 +436,12 @@ def _editar(registo_id: int) -> None:
 
 def _apagar(registo_id: int) -> None:
     with sessao.fabrica().begin() as s:
-        repositorios.apagar_registo(s, sessao.utilizador_id(), registo_id)
+        apagado = repositorios.apagar_registo(s, sessao.utilizador_id(), registo_id)
     st.session_state.pop(APAGAR, None)
-    st.toast(t.REGISTO_APAGADO, icon=":material/delete:")
+    if apagado:
+        st.toast(t.REGISTO_APAGADO, icon=":material/delete:")
+    else:  # por exemplo, outro separador gerou entretanto um plano novo
+        st.toast(t.PROGRESSO_PLANO_ANTERIOR, icon=":material/error:")
 
 
 def _detalhes(v: ValoresRegisto) -> str:
@@ -463,7 +469,9 @@ def _registos_anteriores(
     contexto: ContextoPlano,
     frequencia: FrequenciaRegisto,
     registos: list[RegistoDaConta],
+    editavel: bool = True,
 ) -> None:
+    """`editavel` False: plano anterior, só consulta (sem editar nem apagar)."""
     st.subheader(t.REGISTOS_TITULO)
     if not registos:
         st.caption(t.REGISTOS_VAZIO)
@@ -479,6 +487,8 @@ def _registos_anteriores(
                 st.write(detalhes)
             if r.valores.observacoes:
                 st.text(r.valores.observacoes)
+            if not editavel:
+                continue
             if r.id == a_editar:
                 _formulario(p, contexto, frequencia, r.semana, r)
                 continue
@@ -530,6 +540,7 @@ uid = sessao.utilizador_id()
 with sessao.fabrica().begin() as s:
     preferencias: Preferencias = repositorios.obter_preferencias(s, uid)
     registos = repositorios.listar_registos(s, uid, resultado.id)
+    atual = resultado.id == repositorios.plano_atual_id(s, uid)
 
 hoje = comum.hoje()
 contexto = contexto_do_plano(resultado)
@@ -538,7 +549,10 @@ st.caption(t.CONTA_PLANO_DE.format(data=t.data_hora(resultado.criado_em)))
 _topo(resultado, semana)
 semanas_registadas = [r.semana for r in registos]
 ocupado = periodo_ocupado(semana, preferencias.frequencia, semanas_registadas)
-if preferencias.ativo and not ocupado:
+if not atual:  # plano anterior: só consulta
+    st.info(t.PROGRESSO_PLANO_ANTERIOR, icon=":material/history:")
+    st.page_link(comum.PAGINA_CONTA, label=t.PAGINAS["conta"], icon=":material/person:")
+elif preferencias.ativo and not ocupado:
     # Maqueta Progresso: o registo em falta logo no topo, com ligação ao formulário.
     primeira, ultima = periodo(semana, frequencia_efetiva(preferencias.frequencia, semana))
     st.html(
@@ -551,7 +565,7 @@ if preferencias.ativo and not ocupado:
     )
 comum.ligacao_ajuda("registo")
 
-if preferencias.ativo:
+if atual and preferencias.ativo:  # num plano anterior, sem alertas nem formulário
     alertas = avaliar(contexto, medicoes_dos_registos(registos), preferencias.frequencia, hoje)
     for alerta in alertas:
         _alerta(alerta)
@@ -565,9 +579,9 @@ if preferencias.ativo:
             _formulario(resultado, contexto, preferencias.frequencia, semana)
     else:
         _formulario(resultado, contexto, preferencias.frequencia, semana)
-else:
+elif atual:
     st.info(t.PROGRESSO_DESLIGADO, icon=":material/toggle_off:")
     st.page_link(comum.PAGINA_CONTA, label=t.PAGINAS["conta"], icon=":material/person:")
 
 _graficos(resultado, registos, semana)
-_registos_anteriores(resultado, contexto, preferencias.frequencia, registos)
+_registos_anteriores(resultado, contexto, preferencias.frequencia, registos, editavel=atual)

@@ -116,6 +116,8 @@ CONTA_SEM_PLANOS = "Ainda não tem planos guardados."
 CONTA_PLANO_DE = "Plano de {data}"
 CONTA_ABRIR = "Abrir"
 CONTA_ATUAL = "Aberto"
+# 29/11/2026: só o plano mais recente aceita registos; os outros ficam em histórico.
+CONTA_PLANO_ATUAL = ":primary-badge[Plano atual]"
 CONTA_APAGAR_PLANO = "Apagar"
 CONTA_APAGAR_PLANO_PERGUNTA = (
     "Apagar o plano de {data} e os registos de progresso dele? Não é possível recuperá-los. "
@@ -759,6 +761,10 @@ PROGRESSO_SEM_PLANO = "Para registar o seu progresso, comece por responder ao qu
 PROGRESSO_SEMANA = "Está na semana {s} de 16 — fase {n}, {nome}."
 PROGRESSO_MARCO = "Próximo marco: semana {m} (peso indicativo: {kg} kg)."
 PROGRESSO_MANUTENCAO = "Está em manutenção desde a semana 17 (semana atual: {s})."
+PROGRESSO_PLANO_ANTERIOR = (
+    "Este é um plano anterior: os registos ficam só para consulta. Para registar, abra o "
+    "plano atual em «A minha conta»."
+)
 PROGRESSO_DESLIGADO = "O acompanhamento está desligado. Pode ligá-lo em «A minha conta»."
 
 ALERTA_EM_FALTA = (

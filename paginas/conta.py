@@ -106,7 +106,8 @@ por_confirmar = st.session_state.get(APAGAR_PLANO)
 for p in planos:
     data = t.data_hora(p.criado_em)
     # A data numa linha e os botões por baixo: no telemóvel não cabem os três lado a lado.
-    st.markdown(t.CONTA_PLANO_DE.format(data=data))
+    titulo = t.CONTA_PLANO_DE.format(data=data)
+    st.markdown(f"{titulo} {t.CONTA_PLANO_ATUAL}" if p.id == planos[0].id else titulo)
     with st.container(horizontal=True, key=f"plano_{p.id}"):
         st.button(
             t.CONTA_ATUAL if p.id == atual else t.CONTA_ABRIR,
