@@ -514,3 +514,11 @@ body:has(.st-key-faixa_topo) [data-testid="stMainBlockContainer"] > [data-testid
 @media (display-mode: standalone) {
   [class*="st-key-descarga_navegador_"] { display: none; }
 }
+
+/* ---- A minha conta, linha de cada plano (29/11/2026, iPhone): Abrir, Apagar e PDF com a mesma
+   altura e o texto numa só linha, na vertical e na horizontal (o PDF, em produção, é um botão ou
+   uma ligação: comum.descarga). */
+[class*="st-key-conta_plano_"] button,
+[class*="st-key-conta_plano_"] a { height: var(--v-toque); min-height: var(--v-toque);
+  white-space: nowrap; display: inline-flex; align-items: center; }
+[class*="st-key-conta_plano_"] p { white-space: nowrap; }
