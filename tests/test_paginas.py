@@ -228,7 +228,17 @@ def test_plano_mostra_faixa_simulado_e_avisos_em_cada_seccao() -> None:
     assert "Em vez de:" in _texto(at)
 
 
-def test_danca_no_treino_de_cada_fase_e_nota_no_registo() -> None:
+def _no_ultimo_dia_da_semana_1(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R18 (29/11/2026): o registo da semana 1 só abre 6 dias depois da criação do plano."""
+    from datetime import timedelta
+
+    from paginas import comum
+
+    criado = comum.hoje()
+    monkeypatch.setattr(comum, "hoje", lambda: criado + timedelta(days=6))
+
+
+def test_danca_no_treino_de_cada_fase_e_nota_no_registo(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fase 10E (REGRAS §5.1): o cartão só com «dança» nas preferências (D1)."""
     from paginas import textos as t
 
@@ -248,6 +258,7 @@ def test_danca_no_treino_de_cada_fase_e_nota_no_registo() -> None:
         assert "v-cartao v-taichi" not in texto  # sem «Tai Chi» nas preferências (T1)
         assert 'target="_blank" rel="noopener noreferrer"' in texto
         assert "danca_web.mp4" in texto
+    _no_ultimo_dia_da_semana_1(monkeypatch)  # R18: só então o formulário abre
     at.switch_page("paginas/progresso.py").run()
     assert not at.exception
     assert t.REGISTO_CARDIO_DANCA in [c.value for c in at.caption]
@@ -465,7 +476,7 @@ def test_consentimento_de_producao_nomeia_o_fornecedor_de_ia() -> None:
         assert rotulos_consentimento(ambiente) == t.ROTULOS_CONSENTIMENTO
 
 
-def test_danca_e_taichi_no_treino_de_cada_fase() -> None:
+def test_danca_e_taichi_no_treino_de_cada_fase(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fase 10F (REGRAS §5.2): os dois cartões; o Tai Chi não conta como cardio (T4)."""
     from paginas import textos as t
 
@@ -484,6 +495,7 @@ def test_danca_e_taichi_no_treino_de_cada_fase() -> None:
         assert "v-cartao v-danca" in texto and "v-cartao v-taichi" in texto, fase
         assert "Movimentos lentos e postura alta" in texto
         assert "taichi_web.mp4" in texto
+    _no_ultimo_dia_da_semana_1(monkeypatch)  # R18: só então o formulário abre
     at.switch_page("paginas/progresso.py").run()
     assert not at.exception
     assert t.REGISTO_CARDIO_DANCA in [c.value for c in at.caption]  # só pela dança

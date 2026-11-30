@@ -6,6 +6,7 @@ mostram-se como texto simples, sem interpretação.
 """
 
 from collections.abc import Sequence
+from datetime import date
 
 import streamlit as st
 from pydantic import ValidationError
@@ -22,16 +23,19 @@ from vigoria.regras.progresso import (
     Alerta,
     ContextoPlano,
     TipoAlerta,
+    abertura_do_periodo,
     avaliar,
     em_manutencao,
     fase_da_semana,
     frequencia_efetiva,
     linha_indicativa,
     periodo,
+    periodo_a_registar,
     periodo_ocupado,
     proximo_marco,
     registo_por_fazer,
     semana_do_plano,
+    ultimo_dia_do_periodo,
 )
 from vigoria.regras.textos import numero
 
@@ -143,6 +147,17 @@ def _gravar(
     except repositorios.PlanoAnterior:
         st.error(t.PROGRESSO_PLANO_ANTERIOR, icon=":material/error:")
         return
+    except repositorios.PeriodoPorAbrir as fechado:
+        with sessao.fabrica().begin() as s:
+            frequencia = repositorios.obter_preferencias(s, uid).frequencia
+        primeira, ultima = periodo(fechado.semana, frequencia_efetiva(frequencia, fechado.semana))
+        st.error(
+            t.REGISTO_POR_ABRIR.format(
+                periodo=t.periodo_de(primeira, ultima), data=fechado.abre.strftime("%d/%m/%Y")
+            ),
+            icon=":material/error:",
+        )
+        return
     except repositorios.DataFutura:
         st.error(t.REGISTO_DATA_FUTURA, icon=":material/error:")
         return
@@ -182,7 +197,9 @@ def _formulario(
     frequencia: FrequenciaRegisto,
     semana: int,
     registo: RegistoDaConta | None = None,
+    dia_inicial: date | None = None,
 ) -> None:
+    """`dia_inicial`: a data proposta num registo novo (R18: num período já aberto)."""
     v = registo.valores if registo else None
     a_cada_4 = frequencia_efetiva(frequencia, semana) is FrequenciaRegisto.A_CADA_4_SEMANAS
     base = f"registo_{registo.id}" if registo else f"novo_{st.session_state.get(GERACAO, 0)}"
@@ -193,7 +210,7 @@ def _formulario(
             st.caption(t.REGISTO_NOTA_MANUTENCAO)
         dia = st.date_input(
             rotulos["data"],
-            value=registo.data if registo else comum.hoje(),
+            value=registo.data if registo else (dia_inicial or comum.hoje()),
             min_value=contexto.inicio,
             max_value=comum.hoje(),
             format="DD/MM/YYYY",
@@ -575,13 +592,23 @@ if atual and preferencias.ativo:  # num plano anterior, sem alertas nem formulá
     if any(a.tipo in (TipoAlerta.SUBIDA_PESO, TipoAlerta.SUBIDA_CINTURA) for a in alertas):
         _ver_manutencao()  # um só botão, mesmo com os dois avisos
     st.subheader(t.REGISTAR_TITULO, anchor=ANCORA_REGISTO)
-    if ocupado:
-        primeira, ultima = periodo(semana, frequencia_efetiva(preferencias.frequencia, semana))
-        st.caption(t.REGISTAR_FEITO.format(periodo=t.periodo_para(primeira, ultima)))
-        with st.expander(t.REGISTAR_OUTRO):
-            _formulario(resultado, contexto, preferencias.frequencia, semana)
+    frequencia = preferencias.frequencia
+    a_registar = periodo_a_registar(contexto.inicio, hoje, frequencia, semanas_registadas)
+    if a_registar:  # R18: o período atual já aberto, ou um terminado sem registo (atrasado)
+        dia = min(hoje, ultimo_dia_do_periodo(contexto.inicio, a_registar))
+        semana_dia = semana_do_plano(contexto.inicio, dia)
+        _formulario(resultado, contexto, frequencia, semana_dia, dia_inicial=dia)
     else:
-        _formulario(resultado, contexto, preferencias.frequencia, semana)
+        primeira, ultima = periodo(semana, frequencia_efetiva(frequencia, semana))
+        if ocupado:
+            st.caption(t.REGISTAR_FEITO.format(periodo=t.periodo_para(primeira, ultima)))
+        else:
+            abre = abertura_do_periodo(contexto.inicio, semana, frequencia)
+            st.caption(
+                t.REGISTAR_ABRE.format(
+                    periodo=t.periodo_de(primeira, ultima), data=abre.strftime("%d/%m/%Y")
+                )
+            )
 elif atual:
     st.info(t.PROGRESSO_DESLIGADO, icon=":material/toggle_off:")
     st.page_link(comum.PAGINA_CONTA, label=t.PAGINAS["conta"], icon=":material/person:")

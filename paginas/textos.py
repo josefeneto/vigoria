@@ -803,7 +803,9 @@ MEDIA_SESSOES = "Sessões por semana"
 MEDIA_SESSOES_DE = "de {d}"
 MEDIA_CARDIO = "Cardio por semana"
 REGISTAR_FEITO = "Já tem o registo {periodo}."
-REGISTAR_OUTRO = "Registar outro período"
+# R18 (29/11/2026): cada período só se regista a partir do último dia dele.
+REGISTAR_ABRE = "O registo {periodo} abre a {data}."
+REGISTO_POR_ABRIR = "O registo {periodo} só abre a {data}. Escolha uma data de um período anterior."
 ROTULOS_REGISTO = {
     "data": "Data",
     "peso_kg": "Peso (kg)",

@@ -31,8 +31,10 @@ from vigoria.modelos.questionario import FrequenciaRegisto, Questionario
 from vigoria.modelos.registo import ValoresRegisto
 from vigoria.regras.lembretes import Lembrete, LembreteFeito
 from vigoria.regras.progresso import (
+    abertura_do_periodo,
     dia_em_lisboa,
     inicio_do_plano,
+    periodo_aberto,
     periodo_ocupado,
     semana_do_plano,
 )
@@ -105,6 +107,15 @@ class PlanoDeOutro(LookupError):
 
 class PlanoAnterior(ValueError):
     """O plano não é o atual da pessoa: os registos dele ficam só para consulta (29/11/2026)."""
+
+
+class PeriodoPorAbrir(ValueError):
+    """R18: o período da data ainda não se pode registar; abre no dia `abre`."""
+
+    def __init__(self, semana: int, abre: date) -> None:
+        super().__init__(semana, abre)
+        self.semana = semana
+        self.abre = abre
 
 
 class DataFutura(ValueError):
@@ -405,12 +416,24 @@ def _para_registo(linha: RegistoProgresso) -> RegistoDaConta:
     )
 
 
-def _semana_valida(inicio: date, dia: date, hoje: date) -> int:
+def _semana_valida(
+    inicio: date,
+    dia: date,
+    hoje: date,
+    frequencia: FrequenciaRegisto,
+    *,
+    semana_atual: int | None = None,
+) -> int:
+    """A semana do plano da data. R18: só num período que já abriu, salvo ao retificar um
+    registo dentro da mesma semana (`semana_atual`; também os feitos antes de 29/11/2026)."""
     if dia > hoje:
         raise DataFutura(dia)
     if dia < inicio:
         raise DataAntesDoPlano(dia)
-    return semana_do_plano(inicio, dia)
+    semana = semana_do_plano(inicio, dia)
+    if semana != semana_atual and not periodo_aberto(inicio, dia, hoje, frequencia):
+        raise PeriodoPorAbrir(semana, abertura_do_periodo(inicio, semana, frequencia))
+    return semana
 
 
 def _criado_em(s: Session, utilizador_id: int, plano_id: int) -> datetime | None:
@@ -459,8 +482,8 @@ def guardar_registo(
         raise PlanoDeOutro(plano_id)
     if plano_id != plano_atual_id(s, utilizador_id):
         raise PlanoAnterior(plano_id)
-    semana = _semana_valida(inicio_do_plano(criado_em), dia, hoje)
     frequencia = obter_preferencias(s, utilizador_id).frequencia
+    semana = _semana_valida(inicio_do_plano(criado_em), dia, hoje, frequencia)
     if periodo_ocupado(semana, frequencia, _semanas_do_plano(s, utilizador_id, plano_id)):
         raise PeriodoOcupado(semana)
     linha = RegistoProgresso(
@@ -499,11 +522,13 @@ def atualizar_registo(
         return None
     if linha.plano_id != plano_atual_id(s, utilizador_id):
         raise PlanoAnterior(linha.plano_id)
-    semana = _semana_valida(inicio_do_plano(criado_em), dia, hoje)
+    frequencia = obter_preferencias(s, utilizador_id).frequencia
+    semana = _semana_valida(
+        inicio_do_plano(criado_em), dia, hoje, frequencia, semana_atual=linha.semana
+    )
     if semana != linha.semana:  # na mesma semana, retificar é sempre possível
         semanas = _semanas_do_plano(s, utilizador_id, linha.plano_id)
         outras = [x for x in semanas if x != linha.semana]
-        frequencia = obter_preferencias(s, utilizador_id).frequencia
         if periodo_ocupado(semana, frequencia, outras):
             raise PeriodoOcupado(semana)
     linha.semana = semana

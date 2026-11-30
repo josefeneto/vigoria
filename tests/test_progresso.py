@@ -14,6 +14,7 @@ from vigoria.regras.progresso import (
     ContextoPlano,
     Medicao,
     TipoAlerta,
+    abertura_do_periodo,
     avaliar,
     em_manutencao,
     esforco_acima,
@@ -24,6 +25,8 @@ from vigoria.regras.progresso import (
     linha_indicativa,
     perda_rapida,
     periodo,
+    periodo_a_registar,
+    periodo_aberto,
     periodo_em_falta,
     periodo_ocupado,
     proximo_marco,
@@ -526,3 +529,49 @@ def test_registo_por_fazer_so_a_partir_do_prazo(
     esperado: tuple[int, int] | None,
 ) -> None:
     assert registo_por_fazer(INICIO, _dia_do_plano(dia), frequencia, registadas) == esperado
+
+
+@pytest.mark.parametrize(
+    ("semana", "frequencia", "abre"),
+    [(1, SEMANAL, 6), (2, SEMANAL, 13), (1, QUATRO, 27), (4, QUATRO, 27), (5, QUATRO, 55)],
+)
+def test_abertura_e_o_ultimo_dia_do_periodo(
+    semana: int, frequencia: FrequenciaRegisto, abre: int
+) -> None:
+    assert abertura_do_periodo(INICIO, semana, frequencia) == _dia_do_plano(abre)
+
+
+@pytest.mark.parametrize(
+    ("dia", "hoje", "frequencia", "aberto"),
+    [
+        (0, 0, SEMANAL, False),  # o dia da criação
+        (0, 5, SEMANAL, False),  # véspera do prazo
+        (0, 6, SEMANAL, True),  # no prazo
+        (6, 6, SEMANAL, True),
+        (3, 9, SEMANAL, True),  # registo atrasado da semana 1
+        (9, 9, SEMANAL, False),  # a semana 2 ainda não abriu
+        (6, 6, QUATRO, False),  # o bloco 1–4 só no dia 27
+        (10, 27, QUATRO, True),
+    ],
+)
+def test_periodo_aberto(dia: int, hoje: int, frequencia: FrequenciaRegisto, aberto: bool) -> None:
+    assert periodo_aberto(INICIO, _dia_do_plano(dia), _dia_do_plano(hoje), frequencia) is aberto
+
+
+@pytest.mark.parametrize(
+    ("hoje", "registadas", "esperado"),
+    [
+        (0, [], None),  # plano acabado de criar: nada a registar
+        (6, [], (1, 1)),  # o atual, no prazo
+        (9, [], (1, 1)),  # registo atrasado da semana 1
+        (9, [1], None),  # a semana 2 ainda não abriu
+        (13, [], (2, 2)),  # o atual tem prioridade
+        (16, [1], (2, 2)),
+        (16, [2], (1, 1)),  # o terminado mais recente sem registo, mesmo com a semana 2 feita
+        (16, [1, 2], None),
+    ],
+)
+def test_periodo_a_registar(
+    hoje: int, registadas: list[int], esperado: tuple[int, int] | None
+) -> None:
+    assert periodo_a_registar(INICIO, _dia_do_plano(hoje), SEMANAL, registadas) == esperado

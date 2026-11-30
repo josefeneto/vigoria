@@ -374,9 +374,26 @@ def test_llm_sem_identificadores_e_logs_sem_saude(
 PROGRESSO = "paginas/progresso.py"
 
 
-def _com_plano_e_progresso() -> AppTest:
+def _recuar_plano(at: AppTest, dias: int) -> None:
+    """O plano aberto passa a ter sido criado há `dias` dias (na conta e na sessão)."""
+    resultado = at.session_state["resultado"]
+    criado_em = resultado.criado_em - timedelta(days=dias)
+    motor = criar_motor(obter_configuracao().database_url)
+    with fabrica_sessoes(motor).begin() as s:
+        linha = s.get(PlanoGuardado, resultado.id)
+        assert linha is not None
+        linha.criado_em = criado_em
+    motor.dispose()
+    at.session_state["resultado"] = resultado.model_copy(update={"criado_em": criado_em})
+
+
+def _com_plano_e_progresso(dias: int = 6) -> AppTest:
+    """Com o plano criado há `dias` dias: por omissão, no último dia da semana 1, quando o
+    registo dela já abriu (R18)."""
     at = _nova_sessao()
     _gerar(at)
+    if dias:
+        _recuar_plano(at, dias)
     at.switch_page(PROGRESSO).run()
     assert not at.exception
     return at
@@ -401,9 +418,7 @@ def test_progresso_regista_edita_e_apaga(bd: str) -> None:
     at = _com_plano_e_progresso()
     assert any("Está na semana 1 de 16" in m.value for m in at.markdown)
     assert any("Próximo marco: semana 4" in m.value for m in at.markdown)
-    # R18 (29/11/2026): plano acabado de criar, sem cartão «por fazer»; o formulário está lá.
-    assert not any("por fazer" in h.proto.body for h in at.get("html"))
-    assert at.number_input
+    assert any("Registo da semana 1 por fazer" in h.proto.body for h in at.get("html"))
 
     _guardar_registo(at, peso=93.5, energia=7)
     motor = criar_motor(bd)
@@ -411,10 +426,9 @@ def test_progresso_regista_edita_e_apaga(bd: str) -> None:
     motor.dispose()
     assert any("Peso (kg): 93,5" in m.value for m in at.markdown)
 
-    # Só um registo por período: o formulário fica guardado num expansor e a repetição é recusada.
-    _guardar_registo(at, peso=93.0)
-    assert any("Já tem um registo para a semana 1" in e.value for e in at.error)
-    assert _contar(bd, RegistoProgresso) == 1
+    # Só um registo por período: sem formulário novo (a repetição é recusada em test_dados).
+    assert t.REGISTAR_FEITO.format(periodo="para a semana 1") in [c.value for c in at.caption]
+    assert not [b for b in at.button if b.label == "Guardar o registo"]
 
     at.button(key="editar_1").click().run()
     assert not at.exception
@@ -446,25 +460,33 @@ def test_plano_anterior_so_para_consulta(bd: str) -> None:
     assert not at.number_input  # sem formulário
     assert any("Peso (kg): 93,5" in m.value for m in at.markdown)  # o histórico vê-se
     assert not [b for b in at.button if b.key in ("editar_1", "apagar_1")]
-    # De volta ao plano atual: o formulário volta.
+    # De volta ao plano atual (acabado de criar): sem a nota, e o registo abre daqui a 6 dias.
     at.switch_page(CONTA).run()
     at.button(key=f"abrir_{novo}").click().run()
     at.switch_page(PROGRESSO).run()
     assert t.PROGRESSO_PLANO_ANTERIOR not in [i.value for i in at.info]
-    assert at.number_input
+    assert any(c.value.startswith("O registo da semana 1 abre a") for c in at.caption)
 
 
-def test_cartao_por_fazer_so_no_ultimo_dia_da_semana(
-    bd: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """R18 (29/11/2026): o destaque «por fazer» só a partir do prazo do período."""
-    at = _com_plano_e_progresso()
+def test_plano_acabado_de_criar_ainda_sem_registo(bd: str) -> None:
+    """R18 (29/11/2026): a semana 1 só se regista no último dia dela; até lá, sem cartão
+    nem formulário, e a data em que abre."""
+    at = _com_plano_e_progresso(dias=0)
     assert not any("por fazer" in h.proto.body for h in at.get("html"))
-    criado = comum.hoje()
-    monkeypatch.setattr(comum, "hoje", lambda: criado + timedelta(days=6))
-    at.switch_page(PROGRESSO).run()
-    assert not at.exception
-    assert any("Registo da semana 1 por fazer" in h.proto.body for h in at.get("html"))
+    assert not at.number_input
+    abre = (comum.hoje() + timedelta(days=6)).strftime("%d/%m/%Y")
+    assert t.REGISTAR_ABRE.format(periodo="da semana 1", data=abre) in [c.value for c in at.caption]
+
+
+def test_registo_atrasado_propoe_o_ultimo_dia_da_semana_em_falta(bd: str) -> None:
+    """Na semana 2 (por abrir), o formulário propõe a semana 1 em falta, com a data do prazo."""
+    at = _com_plano_e_progresso(dias=8)
+    data = next(d for d in at.date_input if d.key.endswith("_data"))
+    assert data.value == comum.hoje() - timedelta(days=2)  # último dia da semana 1
+    _guardar_registo(at, peso=93.5)
+    assert _contar(bd, RegistoProgresso) == 1
+    assert any("Semana 1" in m.value for m in at.markdown)
+    assert not at.number_input  # a semana 2 ainda não abriu
 
 
 def test_progresso_registo_vazio_nao_guarda(bd: str) -> None:
@@ -487,7 +509,7 @@ def test_progresso_desligado_sem_formulario_mas_com_os_registos(bd: str) -> None
 
 
 def test_conta_muda_a_frequencia_e_o_formulario_acompanha(bd: str) -> None:
-    at = _com_plano_e_progresso()
+    at = _com_plano_e_progresso(dias=27)  # último dia da semana 4: abertos a semana 4 e o bloco
     assert "Sessões feitas" in [n.label for n in at.number_input]
     at.switch_page(CONTA).run()
     at.radio(key="conta_frequencia").set_value(FrequenciaRegisto.A_CADA_4_SEMANAS).run()

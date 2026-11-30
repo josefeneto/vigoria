@@ -102,7 +102,7 @@ CENARIOS = {
     "normal": (6, _normal),
     "lenta": (6, _lenta),
     "rapida": (6, _rapida),
-    "manutencao": (22, _manutencao),
+    "manutencao": (24, _manutencao),  # R18: o bloco 21–24 já abriu (registo da semana 23)
 }
 
 

@@ -305,7 +305,61 @@ def test_registo_sem_datas_futuras_nem_antes_do_plano(fabrica: sessionmaker[Sess
             r.guardar_registo(s, uid, plano.id, HOJE + timedelta(days=1), PESO, HOJE)
         with pytest.raises(r.DataAntesDoPlano):
             r.guardar_registo(s, uid, plano.id, INICIO - timedelta(days=1), PESO, HOJE)
-        assert r.guardar_registo(s, uid, plano.id, HOJE, PESO, HOJE).semana == 11  # hoje pode
+        prazo_10 = _dia(10) + timedelta(days=6)  # último dia da semana 10 (véspera de HOJE)
+        assert r.guardar_registo(s, uid, plano.id, prazo_10, PESO, HOJE).semana == 10
+
+
+def test_r18_cada_periodo_so_a_partir_do_ultimo_dia(fabrica: sessionmaker[Session]) -> None:
+    """29/11/2026: num plano acabado de criar não se regista; a semana 1 abre no dia 6."""
+    with fabrica.begin() as s:
+        uid, plano = _com_plano(s, A)
+        _recuar(s, plano.id)
+        with pytest.raises(r.PeriodoPorAbrir) as fechado:
+            r.guardar_registo(s, uid, plano.id, INICIO, PESO, INICIO)  # dia da criação
+        assert (fechado.value.semana, fechado.value.abre) == (1, INICIO + timedelta(days=6))
+        with pytest.raises(r.PeriodoPorAbrir):  # véspera do prazo
+            r.guardar_registo(
+                s, uid, plano.id, _dia(1) + timedelta(days=5), PESO, _dia(1) + timedelta(days=5)
+            )
+        prazo = _dia(1) + timedelta(days=6)
+        assert r.guardar_registo(s, uid, plano.id, prazo, PESO, prazo).semana == 1
+        # Registo atrasado: na semana 3, a semana 2 (já terminada) ainda se regista.
+        hoje = _dia(3) + timedelta(days=2)
+        assert r.guardar_registo(s, uid, plano.id, _dia(2), PESO, hoje).semana == 2
+        with pytest.raises(r.PeriodoPorAbrir):  # a semana 3 ainda não abriu
+            r.guardar_registo(s, uid, plano.id, hoje, PESO, hoje)
+
+
+def test_r18_a_cada_4_semanas_abre_no_fim_do_bloco(fabrica: sessionmaker[Session]) -> None:
+    with fabrica.begin() as s:
+        uid, plano = _com_plano(s, A)
+        _recuar(s, plano.id)
+        r.guardar_preferencias(s, uid, QUATRO_SEMANAS)
+        hoje = _dia(4) + timedelta(days=5)  # véspera do fim do bloco 1–4
+        with pytest.raises(r.PeriodoPorAbrir) as fechado:
+            r.guardar_registo(s, uid, plano.id, _dia(2), PESO, hoje)
+        assert fechado.value.abre == _dia(4) + timedelta(days=6)
+        assert (
+            r.guardar_registo(s, uid, plano.id, _dia(2), PESO, hoje + timedelta(days=1)).semana == 2
+        )
+
+
+def test_r18_retificar_na_mesma_semana_mesmo_antes_de_abrir(
+    fabrica: sessionmaker[Session],
+) -> None:
+    """Os registos feitos antes da regra (num período por abrir) continuam retificáveis."""
+    with fabrica.begin() as s:
+        uid, plano = _com_plano(s, A)
+        _recuar(s, plano.id)
+        s.add(
+            RegistoProgresso(
+                utilizador_id=uid, plano_id=plano.id, semana=1, data=INICIO, valores={"peso_kg": 90}
+            )
+        )
+        s.flush()
+        (antigo,) = r.listar_registos(s, uid, plano.id)
+        novo = r.atualizar_registo(s, uid, antigo.id, INICIO, ValoresRegisto(peso_kg=91.0), INICIO)
+        assert novo is not None and novo.valores.peso_kg == 91.0
 
 
 def test_um_registo_por_periodo_semanal_e_a_cada_4(fabrica: sessionmaker[Session]) -> None:

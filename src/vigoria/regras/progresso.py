@@ -146,13 +146,23 @@ def registo_por_fazer(
     inicio: date, hoje: date, frequencia: FrequenciaRegisto, semanas_com_registo: Iterable[int]
 ) -> tuple[int, int] | None:
     """R18: o período atual, se hoje já é o último dia dele (o prazo, L1) e ainda não tem
-    registo; senão None. Antes do prazo, o formulário está disponível, mas sem destaque.
+    registo; senão None. É o que tem o cartão de destaque no topo do Progresso.
     """
     semana = semana_do_plano(inicio, hoje)
     semanas = periodo(semana, frequencia_efetiva(frequencia, semana))
     if hoje < ultimo_dia_do_periodo(inicio, semanas) or tem_registo(semanas, semanas_com_registo):
         return None
     return semanas
+
+
+def abertura_do_periodo(inicio: date, semana: int, frequencia: FrequenciaRegisto) -> date:
+    """R18: o dia a partir do qual se pode registar o período desta semana (o último dia dele)."""
+    return ultimo_dia_do_periodo(inicio, periodo(semana, frequencia_efetiva(frequencia, semana)))
+
+
+def periodo_aberto(inicio: date, dia: date, hoje: date, frequencia: FrequenciaRegisto) -> bool:
+    """R18: um registo com a data `dia` já é possível hoje (o período dele já abriu)."""
+    return abertura_do_periodo(inicio, semana_do_plano(inicio, dia), frequencia) <= hoje
 
 
 def periodos_terminados(
@@ -359,3 +369,17 @@ def avaliar(
     if falta is not None:
         alertas.append(Alerta(tipo=TipoAlerta.PERIODO_EM_FALTA, semanas=falta))
     return tuple(alertas)
+
+
+def periodo_a_registar(
+    inicio: date,
+    hoje: date,
+    frequencia: FrequenciaRegisto,
+    semanas_com_registo: Collection[int],
+) -> tuple[int, int] | None:
+    """R18: o período que o formulário propõe: o atual, se já abriu e está por registar; senão
+    o terminado mais recente sem registo (registo atrasado); senão None (nada por registar).
+    """
+    return registo_por_fazer(inicio, hoje, frequencia, semanas_com_registo) or periodo_em_falta(
+        inicio, hoje, frequencia, semanas_com_registo
+    )
