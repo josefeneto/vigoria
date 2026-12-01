@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from paginas.estilos import CORES
+from paginas.textos import ASSINATURA
 from vigoria import pwa
 from vigoria.pwa import MARCA_INJECAO, PONTO_INSERCAO, TITULO, ErroInjecao, injetar
 
@@ -43,15 +44,17 @@ def test_pre_visualizacao_dos_links_com_imagem_que_existe() -> None:
         '<meta property="og:title" content="Vigoria" />',
         '<meta property="og:url" content="https://app.vigoria.pt/" />',
         '<meta property="og:locale" content="pt_PT" />',
-        '<meta property="og:image" content="https://app.vigoria.pt/partilha.png?v=3" />',
-        '<meta name="twitter:card" content="summary_large_image" />',
+        '<meta property="og:description" content="Força · Equilíbrio · Vitalidade" />',
+        '<meta property="og:image" content="https://app.vigoria.pt/partilha.png?v=4" />',
+        '<meta property="og:image:width" content="600" />',
+        '<meta name="twitter:card" content="summary" />',
     ):
         assert etiqueta in novo.split(TITULO)[0], etiqueta
-    assert "description" not in novo  # sem texto ao lado da imagem no WhatsApp (01/12/2026)
+    assert pwa.DESCRICAO == ASSINATURA  # a mesma do topo da app
     from PIL import Image
 
     with Image.open(PASTA_PWA / "partilha.png") as imagem:
-        assert imagem.size == (1200, 630)
+        assert imagem.size == (600, 600)
     assert (PASTA_PWA / "partilha.png").stat().st_size < 300_000  # o WhatsApp recusa as grandes
     assert "/partilha.png" in CADDYFILE and "pwa/partilha.png" in DOCKERFILE
 
