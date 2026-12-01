@@ -10,8 +10,14 @@ import sys
 from pathlib import Path
 
 PONTO_INSERCAO = "<title>Streamlit</title>"
+TITULO = "<title>Vigoria</title>"
 MARCA_INJECAO = "<!-- vigoria-pwa -->"
 COR_TEMA = "#123F45"  # petróleo profundo (paginas/estilos.py, CORES; igual ao manifesto)
+# Pré-visualização dos links (WhatsApp, Facebook, LinkedIn): estes serviços não correm o
+# JavaScript, por isso só veem o HTML inicial. A imagem exige endereço completo.
+ENDERECO = "https://app.vigoria.pt"
+DESCRICAO = "Plano pessoal de força, energia e vitalidade, para treinar em casa."  # = manifesto
+IMAGEM_PARTILHA = "/partilha.png"  # 1200×630, scripts/gerar_imagem_partilha.py
 
 ETIQUETAS = f"""{MARCA_INJECAO}
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -21,6 +27,18 @@ ETIQUETAS = f"""{MARCA_INJECAO}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Vigoria" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="description" content="{DESCRICAO}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vigoria" />
+    <meta property="og:title" content="Vigoria" />
+    <meta property="og:description" content="{DESCRICAO}" />
+    <meta property="og:url" content="{ENDERECO}/" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:image" content="{ENDERECO}{IMAGEM_PARTILHA}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vigoria: Força · Equilíbrio · Vitalidade" />
+    <meta name="twitter:card" content="summary_large_image" />
     """
 
 
@@ -29,7 +47,7 @@ class ErroInjecao(Exception):
 
 
 def injetar(html: str) -> str:
-    """O HTML com as etiquetas antes do <title>; sem alterações se já as tiver."""
+    """O HTML com as etiquetas antes do <title> «Vigoria»; sem alterações se já as tiver."""
     if MARCA_INJECAO in html:
         return html
     if html.count(PONTO_INSERCAO) != 1:
@@ -38,7 +56,7 @@ def injetar(html: str) -> str:
             "nova do Streamlit mudou o ficheiro: atualize PONTO_INSERCAO em src/vigoria/pwa.py."
         )
     html = html.replace('<html lang="en">', '<html lang="pt-PT">', 1)
-    return html.replace(PONTO_INSERCAO, ETIQUETAS + PONTO_INSERCAO, 1)
+    return html.replace(PONTO_INSERCAO, ETIQUETAS + TITULO, 1)
 
 
 def index_streamlit() -> Path:

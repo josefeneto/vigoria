@@ -37,7 +37,7 @@ COPY static ./static
 COPY assets ./assets
 COPY .streamlit/config.toml ./.streamlit/config.toml
 COPY pwa/Caddyfile /etc/caddy/Caddyfile
-COPY pwa/manifest.webmanifest pwa/apple-touch-icon.png pwa/favicon.ico /srv/pwa/
+COPY pwa/manifest.webmanifest pwa/apple-touch-icon.png pwa/favicon.ico pwa/partilha.png /srv/pwa/
 COPY pwa/icones /srv/pwa/icones
 COPY docker/arrancar.sh /usr/local/bin/arrancar.sh
 # Fins de linha Unix no script (por precaução, se o Git os converter no Windows); a pasta

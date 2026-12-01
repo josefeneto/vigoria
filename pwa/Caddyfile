@@ -25,7 +25,7 @@
 	# Sem Content-Security-Policy no MVP: o Streamlit usa scripts e estilos em linha.
 
 	# Ficheiros da PWA, na raiz do site (pwa/ no repositório, /srv/pwa na imagem).
-	@pwa path /manifest.webmanifest /apple-touch-icon.png /favicon.ico /icones/*
+	@pwa path /manifest.webmanifest /apple-touch-icon.png /favicon.ico /partilha.png /icones/*
 	handle @pwa {
 		root * /srv/pwa
 		header /manifest.webmanifest Content-Type "application/manifest+json"

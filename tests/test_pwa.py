@@ -8,7 +8,7 @@ import pytest
 
 from paginas.estilos import CORES
 from vigoria import pwa
-from vigoria.pwa import MARCA_INJECAO, PONTO_INSERCAO, ErroInjecao, injetar
+from vigoria.pwa import MARCA_INJECAO, PONTO_INSERCAO, TITULO, ErroInjecao, injetar
 
 RAIZ = Path(__file__).resolve().parents[1]
 PASTA_PWA = RAIZ / "pwa"
@@ -23,11 +23,39 @@ HTML = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<title>Streamlit</title>\n</h
 
 def test_injeta_manifesto_e_etiquetas_do_iphone_antes_do_titulo() -> None:
     novo = injetar(HTML)
-    cabeca = novo.split(PONTO_INSERCAO)[0]
+    cabeca = novo.split(TITULO)[0]
     assert '<link rel="manifest" href="/manifest.webmanifest" />' in cabeca
     assert '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />' in cabeca
     assert 'name="apple-mobile-web-app-capable" content="yes"' in cabeca
     assert '<html lang="pt-PT">' in novo
+
+
+def test_titulo_passa_a_vigoria() -> None:
+    """O WhatsApp e afins leem o <title> do HTML inicial, sem correr o JavaScript."""
+    novo = injetar(HTML)
+    assert novo.count(TITULO) == 1
+    assert "Streamlit" not in novo
+
+
+def test_pre_visualizacao_dos_links_com_imagem_que_existe() -> None:
+    novo = injetar(HTML)
+    for etiqueta in (
+        '<meta property="og:title" content="Vigoria" />',
+        f'<meta property="og:description" content="{pwa.DESCRICAO}" />',
+        '<meta property="og:url" content="https://app.vigoria.pt/" />',
+        '<meta property="og:locale" content="pt_PT" />',
+        '<meta property="og:image" content="https://app.vigoria.pt/partilha.png" />',
+        '<meta name="twitter:card" content="summary_large_image" />',
+    ):
+        assert etiqueta in novo.split(TITULO)[0], etiqueta
+    manifesto = json.loads((PASTA_PWA / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifesto["description"] == pwa.DESCRICAO
+    from PIL import Image
+
+    with Image.open(PASTA_PWA / "partilha.png") as imagem:
+        assert imagem.size == (1200, 630)
+    assert (PASTA_PWA / "partilha.png").stat().st_size < 300_000  # o WhatsApp recusa as grandes
+    assert "/partilha.png" in CADDYFILE and "pwa/partilha.png" in DOCKERFILE
 
 
 def test_injetar_duas_vezes_nao_repete() -> None:
@@ -82,8 +110,9 @@ def test_icones_da_raiz_existem() -> None:
 
 def test_caddy_serve_a_pwa_e_encaminha_o_resto_para_o_streamlit() -> None:
     assert ":{$PORT:8080}" in CADDYFILE
-    assert "@pwa path /manifest.webmanifest /apple-touch-icon.png /favicon.ico /icones/*" in (
-        CADDYFILE
+    assert (
+        "@pwa path /manifest.webmanifest /apple-touch-icon.png /favicon.ico /partilha.png "
+        "/icones/*" in CADDYFILE
     )
     assert "root * /srv/pwa" in CADDYFILE
     assert "reverse_proxy 127.0.0.1:8501" in CADDYFILE
