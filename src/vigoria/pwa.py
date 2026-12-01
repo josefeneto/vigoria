@@ -17,7 +17,9 @@ COR_TEMA = "#123F45"  # petróleo profundo (paginas/estilos.py, CORES; igual ao 
 # JavaScript, por isso só veem o HTML inicial. A imagem exige endereço completo. Sem descrição
 # (decisão do José, 01/12/2026): no WhatsApp ficam só a imagem, «Vigoria» e o domínio.
 ENDERECO = "https://app.vigoria.pt"
-IMAGEM_PARTILHA = "/partilha.png"  # 1200×630, scripts/gerar_imagem_partilha.py
+# 1200×630, scripts/gerar_imagem_partilha.py. Ao mudar a imagem, subir o ?v= (o WhatsApp
+# guarda as imagens em cache pelo endereço).
+IMAGEM_PARTILHA = "/partilha.png?v=3"
 
 ETIQUETAS = f"""{MARCA_INJECAO}
     <link rel="manifest" href="/manifest.webmanifest" />

@@ -1,8 +1,8 @@
 """Imagem de pré-visualização dos links (WhatsApp, Facebook, LinkedIn), só em desenvolvimento.
 
 Gera pwa/partilha.png (1200×630, a proporção pedida pelo Open Graph): o logotipo completo com
-a assinatura por baixo, sobre a cor da faixa do topo, como na app. Ocupa quase toda a
-largura, para continuar legível na miniatura que o WhatsApp mostra.
+a assinatura por baixo, sobre a cor da faixa do topo, como na app. Tudo cabe no quadrado
+central (630×630): a miniatura do WhatsApp no computador recorta-o e deita fora os lados.
 
 Uso (PowerShell, na raiz do projeto): python scripts/gerar_imagem_partilha.py
 """
@@ -31,9 +31,9 @@ def html() -> str:
 @font-face {{ font-family: Atkinson; src: url({_data_uri(LETRA, "font/woff2")}); }}
 html, body {{ margin: 0; width: {LARGURA}px; height: {ALTURA}px; background: {FUNDO}; }}
 body {{ display: flex; align-items: center; justify-content: center; }}
-.marca {{ display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }}
-img {{ height: 250px; }}
-p {{ margin: 0 0 0 12px; font-family: Atkinson; font-size: 72px; letter-spacing: .04em;
+.marca {{ display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }}
+img {{ height: 140px; }}
+p {{ margin: 0 0 0 7px; font-family: Atkinson; font-size: 41px; letter-spacing: .04em;
   color: {TEXTO_SECUNDARIO}; white-space: nowrap; }}
 </style></head><body><div class="marca">
 <img src="{_data_uri(LOGO, "image/svg+xml")}" alt="">

@@ -43,7 +43,7 @@ def test_pre_visualizacao_dos_links_com_imagem_que_existe() -> None:
         '<meta property="og:title" content="Vigoria" />',
         '<meta property="og:url" content="https://app.vigoria.pt/" />',
         '<meta property="og:locale" content="pt_PT" />',
-        '<meta property="og:image" content="https://app.vigoria.pt/partilha.png" />',
+        '<meta property="og:image" content="https://app.vigoria.pt/partilha.png?v=3" />',
         '<meta name="twitter:card" content="summary_large_image" />',
     ):
         assert etiqueta in novo.split(TITULO)[0], etiqueta
