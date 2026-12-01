@@ -41,15 +41,13 @@ def test_pre_visualizacao_dos_links_com_imagem_que_existe() -> None:
     novo = injetar(HTML)
     for etiqueta in (
         '<meta property="og:title" content="Vigoria" />',
-        f'<meta property="og:description" content="{pwa.DESCRICAO}" />',
         '<meta property="og:url" content="https://app.vigoria.pt/" />',
         '<meta property="og:locale" content="pt_PT" />',
         '<meta property="og:image" content="https://app.vigoria.pt/partilha.png" />',
         '<meta name="twitter:card" content="summary_large_image" />',
     ):
         assert etiqueta in novo.split(TITULO)[0], etiqueta
-    manifesto = json.loads((PASTA_PWA / "manifest.webmanifest").read_text(encoding="utf-8"))
-    assert manifesto["description"] == pwa.DESCRICAO
+    assert "description" not in novo  # sem texto ao lado da imagem no WhatsApp (01/12/2026)
     from PIL import Image
 
     with Image.open(PASTA_PWA / "partilha.png") as imagem:

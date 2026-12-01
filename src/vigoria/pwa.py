@@ -14,9 +14,9 @@ TITULO = "<title>Vigoria</title>"
 MARCA_INJECAO = "<!-- vigoria-pwa -->"
 COR_TEMA = "#123F45"  # petróleo profundo (paginas/estilos.py, CORES; igual ao manifesto)
 # Pré-visualização dos links (WhatsApp, Facebook, LinkedIn): estes serviços não correm o
-# JavaScript, por isso só veem o HTML inicial. A imagem exige endereço completo.
+# JavaScript, por isso só veem o HTML inicial. A imagem exige endereço completo. Sem descrição
+# (decisão do José, 01/12/2026): no WhatsApp ficam só a imagem, «Vigoria» e o domínio.
 ENDERECO = "https://app.vigoria.pt"
-DESCRICAO = "Plano pessoal de força, energia e vitalidade, para treinar em casa."  # = manifesto
 IMAGEM_PARTILHA = "/partilha.png"  # 1200×630, scripts/gerar_imagem_partilha.py
 
 ETIQUETAS = f"""{MARCA_INJECAO}
@@ -27,11 +27,9 @@ ETIQUETAS = f"""{MARCA_INJECAO}
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Vigoria" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="description" content="{DESCRICAO}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vigoria" />
     <meta property="og:title" content="Vigoria" />
-    <meta property="og:description" content="{DESCRICAO}" />
     <meta property="og:url" content="{ENDERECO}/" />
     <meta property="og:locale" content="pt_PT" />
     <meta property="og:image" content="{ENDERECO}{IMAGEM_PARTILHA}" />

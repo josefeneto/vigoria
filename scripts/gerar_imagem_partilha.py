@@ -1,8 +1,8 @@
 """Imagem de pré-visualização dos links (WhatsApp, Facebook, LinkedIn), só em desenvolvimento.
 
 Gera pwa/partilha.png (1200×630, a proporção pedida pelo Open Graph): o logotipo completo com
-a assinatura por baixo, centrados no fundo branco-osso, como no topo da app. O conteúdo fica
-no centro para sobreviver ao recorte quadrado que alguns serviços fazem.
+a assinatura por baixo, sobre a cor da faixa do topo, como na app. Ocupa quase toda a
+largura, para continuar legível na miniatura que o WhatsApp mostra.
 
 Uso (PowerShell, na raiz do projeto): python scripts/gerar_imagem_partilha.py
 """
@@ -17,7 +17,7 @@ LOGO = RAIZ / "assets" / "marca" / "vigoria_logo.svg"
 LETRA = RAIZ / "static" / "fontes" / "atkinson-hyperlegible-next-latin-400-normal.woff2"
 DESTINO = RAIZ / "pwa" / "partilha.png"
 LARGURA, ALTURA = 1200, 630
-FUNDO = "#F7F3EC"  # branco-osso (paginas/estilos.py, CORES["fundo"])
+FUNDO = "#E5DCCD"  # a faixa do topo da app (paginas/estilos.py, CORES["faixa"])
 TEXTO_SECUNDARIO = "#5A6168"  # paginas/estilos.py, CORES["texto_secundario"]
 ASSINATURA = "Força · Equilíbrio · Vitalidade"  # paginas/textos.py, ASSINATURA
 
@@ -31,9 +31,9 @@ def html() -> str:
 @font-face {{ font-family: Atkinson; src: url({_data_uri(LETRA, "font/woff2")}); }}
 html, body {{ margin: 0; width: {LARGURA}px; height: {ALTURA}px; background: {FUNDO}; }}
 body {{ display: flex; align-items: center; justify-content: center; }}
-.marca {{ display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }}
-img {{ height: 150px; }}
-p {{ margin: 0; font-family: Atkinson; font-size: 40px; letter-spacing: .04em;
+.marca {{ display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }}
+img {{ height: 250px; }}
+p {{ margin: 0 0 0 12px; font-family: Atkinson; font-size: 72px; letter-spacing: .04em;
   color: {TEXTO_SECUNDARIO}; white-space: nowrap; }}
 </style></head><body><div class="marca">
 <img src="{_data_uri(LOGO, "image/svg+xml")}" alt="">
